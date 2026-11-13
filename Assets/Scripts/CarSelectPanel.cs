@@ -14,7 +14,7 @@ public class CarSelectPanel : MonoBehaviour
     private int index;
     private TMP_Text nameLabel, detail, description, status, count, previewHint, manufacturer;
     private readonly RectTransform[] bars = new RectTransform[4];
-    private Button select, back, browser;
+    private Button select, back, browser, previous, next;
 
     public Button Browser => browser;
 
@@ -43,8 +43,8 @@ public class CarSelectPanel : MonoBehaviour
         count = StageboundMenuUI.Text(transform, "", 18, new Vector2(1390, -32), new Vector2(120, 35), StageboundMenuUI.Muted);
         StageboundMenuUI.Panel(transform, "Header rule", new Vector2(0, 1), new Vector2(40, -64), new Vector2(1480, 1), new Color32(91, 255, 191, 75));
         StageboundMenuUI.Text(transform, "BROWSE COLLECTION", 14, new Vector2(370, -774), new Vector2(300, 26), StageboundMenuUI.Muted);
-        var previous = StageboundMenuUI.Button(transform, "<", new Vector2(40, -754), new Vector2(70, 54), () => Browse(-1));
-        var next = StageboundMenuUI.Button(transform, ">", new Vector2(920, -754), new Vector2(70, 54), () => Browse(1));
+        previous = StageboundMenuUI.Button(transform, "<", new Vector2(40, -754), new Vector2(70, 54), () => Browse(-1));
+        next = StageboundMenuUI.Button(transform, ">", new Vector2(920, -754), new Vector2(70, 54), () => Browse(1));
         var browserRect = StageboundMenuUI.Panel(transform, "Car Browser", new Vector2(0, 1), new Vector2(40, -111), new Vector2(1480, 78), Color.white);
         browser = browserRect.gameObject.AddComponent<Button>();
         browser.targetGraphic = browserRect.GetComponent<Image>();
@@ -88,7 +88,7 @@ public class CarSelectPanel : MonoBehaviour
         status = StageboundMenuUI.Text(transform, "", 18, new Vector2(1050, -210), new Vector2(460, 32), StageboundMenuUI.Mint);
         select = StageboundMenuUI.Button(transform, "CONTINUE", new Vector2(1050, -754), new Vector2(285, 60), Confirm);
         back = StageboundMenuUI.Button(transform, "BACK", new Vector2(1350, -754), new Vector2(160, 60), Back);
-        StageboundMenuUI.Text(transform, "LEFT / RIGHT / L1 / R1: CAR    ENTER / CROSS: CONTINUE    ESC / CIRCLE: BACK", 16, new Vector2(40, -850), new Vector2(1260, 30), StageboundMenuUI.Muted);
+        StageboundMenuUI.Text(transform, "L1 / R1: CAR    ARROWS / D-PAD / STICK: NAVIGATE    ENTER / CROSS: CONTINUE    ESC / CIRCLE: BACK", 16, new Vector2(40, -850), new Vector2(1480, 30), StageboundMenuUI.Muted);
         foreach (var button in new[]
         {
             previous,
@@ -150,8 +150,8 @@ public class CarSelectPanel : MonoBehaviour
         Refresh();
         if (focused == select.gameObject && !select.interactable)
             StageboundMenuUI.Select(back);
-        else if (focused == null)
-            StageboundMenuUI.Select(browser);
+        else if (focused == null || !focused.transform.IsChildOf(transform))
+            StageboundMenuUI.Select(select.interactable ? select : back);
     }
 
     private void Refresh()
@@ -191,23 +191,38 @@ public class CarSelectPanel : MonoBehaviour
 
     private void UpdateNavigation()
     {
+        previous.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = back, selectOnRight = next,
+            selectOnUp = browser, selectOnDown = select.interactable ? select : back
+        };
+        next.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = previous, selectOnRight = select.interactable ? select : back,
+            selectOnUp = browser, selectOnDown = select.interactable ? select : back
+        };
         browser.navigation = new Navigation
         {
             mode = Navigation.Mode.Explicit,
             selectOnDown = select.interactable ? select : back,
-            selectOnUp = back
+            selectOnUp = back,
+            selectOnLeft = previous, selectOnRight = next
         };
         select.navigation = new Navigation
         {
             mode = Navigation.Mode.Explicit,
             selectOnUp = browser,
-            selectOnDown = back
+            selectOnDown = back,
+            selectOnLeft = next, selectOnRight = back
         };
         back.navigation = new Navigation
         {
             mode = Navigation.Mode.Explicit,
             selectOnUp = select.interactable ? select : browser,
-            selectOnDown = browser
+            selectOnDown = browser,
+            selectOnLeft = select.interactable ? select : next, selectOnRight = previous
         };
     }
 

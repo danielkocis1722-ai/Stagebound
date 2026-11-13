@@ -8,6 +8,7 @@ public class RaceTimer : MonoBehaviour
     public DriftScoreSystem driftScore;
     public float elapsedTime;
     public bool raceRunning;
+    public bool StartBlocked { get; set; }
 
     public int PassedCheckpoints { get; private set; }
     public int TotalCheckpoints { get; private set; }
@@ -105,7 +106,7 @@ public class RaceTimer : MonoBehaviour
 
     public void StartRace()
     {
-        if (!TrackReady || raceRunning)
+        if (!TrackReady || raceRunning || StartBlocked || LastResult != null)
             return;
         ResetTimer();
         raceRunning = true;
@@ -143,11 +144,7 @@ public class RaceTimer : MonoBehaviour
         PlayerPrefs.SetString(key, JsonUtility.ToJson(new StageRecords.Record { hasBest = hasBest, bestAdjustedTime = BestTime, bestRawTime = BestRawTime, bestDriftScore = BestDriftScore, rawSplitsOfBestAdjusted = bestSplits }));
         PlayerPrefs.Save();
         LastResult = new RunResult(elapsedTime, score, credit, BestTime, Delta, NewBest, Time.unscaledTime);
-        if (stageDefinition != null && stageDefinition.stageType == StageDefinition.StageType.PointToPoint)
-            return;
-        // The same line crossing begins the next timed run; result data is independent.
-        ResetRunState();
-        raceRunning = true;
+        PauseMenu.ShowStageResults(this);
     }
 
     public bool CrossStartFinish()

@@ -98,6 +98,7 @@ public static class StageboundMenuUI
         var highlight = rect.gameObject.AddComponent<MenuSelectionHighlight>();
         highlight.Initialize(label, title);
         button.onClick.AddListener(action);
+        button.onClick.AddListener(() => StageboundPresentation.Sound(title.IndexOf("BACK", System.StringComparison.OrdinalIgnoreCase) >= 0 ? StageboundPresentation.Cue.Back : StageboundPresentation.Cue.Confirm));
         return button;
     }
 

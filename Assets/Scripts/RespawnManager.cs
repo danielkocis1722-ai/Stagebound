@@ -29,7 +29,7 @@ public class RespawnManager : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.IsPaused || Time.timeScale <= 0f)
+        if (PauseMenu.IsPaused || Time.timeScale <= 0f || car.DrivingBlocked)
             return;
         var keyboard = Keyboard.current;
         var pad = Gamepad.current;
@@ -63,12 +63,16 @@ public class RespawnManager : MonoBehaviour
 
     public void RestartStage()
     {
+        var flow = GetComponent<RaceFlowPresentation>();
+        if (flow != null) flow.Cancel();
         if (raceTimer == null)
             raceTimer = FindAnyObjectByType<RaceTimer>();
         if (raceTimer != null)
             raceTimer.ResetTimer();
         hasCheckpoint = false;
         Teleport(GetStartPose(), true);
+        car.ResetStageRuntime();
+        if (flow != null) flow.BeginCountdown(raceTimer);
     }
 
     private void Teleport(Pose pose, bool restart)

@@ -279,6 +279,7 @@ public class CarController : MonoBehaviour
 
     // PRIVATE
     private Rigidbody rb;
+    private bool runtimeInitialized;
     private float currentSteerAngle;
     private FrontAxleRecovery frontAxleRecovery;
     private float currentKeyboardSteering;
@@ -325,6 +326,7 @@ public class CarController : MonoBehaviour
         // Zapamätáme si normálny rear sideways grip
         rearLeftNormalStiffness = backLeft.sidewaysFriction.stiffness;
         rearRightNormalStiffness = backRight.sidewaysFriction.stiffness;
+        runtimeInitialized = true;
         // Stabilnejší WheelCollider simulation
         if (frontLeft != null)
         {
@@ -333,15 +335,39 @@ public class CarController : MonoBehaviour
     }
 
     // UPDATE
+    // Presentation lifecycle gate only; normal driving calculations remain unchanged.
+    public bool DrivingBlocked { get; set; }
+    public bool CountdownHeld { get; set; }
     private void Update()
     {
+        if (DrivingBlocked && !CountdownHeld) return;
         UpdateDrivingSource();
+        if (DrivingBlocked) return;
         HandleGearInput();
     }
 
     // FIXED UPDATE
     private void FixedUpdate()
     {
+        if (DrivingBlocked)
+        {
+            if (CountdownHeld)
+            {
+                ReadInput();
+                SteeringInput = BrakeInput = HandbrakeInput = 0f;
+                currentKeyboardSteering = 0f;
+                if (ClutchInput <= .5f) ThrottleInput = currentKeyboardThrottle = 0f;
+                UpdateEngineThrottle();
+                UpdateClutch();
+                MoveEngineRPMTowards(Mathf.Lerp(idleRPM, redlineRPM, ThrottleInput));
+                hasDriveSample = false;
+            }
+            // The countdown gates driving, not suspension/contact simulation or wheel poses.
+            UpdateLongitudinalAcceleration();
+            SpeedKmh = rb.linearVelocity.magnitude * 3.6f;
+            UpdateVisualWheels();
+            return;
+        }
         ReadInput();
         UpdateEngineThrottle();
         UpdateLongitudinalAcceleration();
@@ -356,6 +382,52 @@ public class CarController : MonoBehaviour
         {
             shiftTimer -= Time.fixedDeltaTime;
         }
+    }
+
+    // Stage lifecycle reset only. No configuration or normal driving equations change.
+    public void ResetStageRuntime()
+    {
+        DrivingBlocked = CountdownHeld = false;
+        ThrottleInput = BrakeInput = ClutchInput = HandbrakeInput = SteeringInput = 0f;
+        currentKeyboardThrottle = currentKeyboardSteering = currentSteerAngle = shiftTimer = 0f;
+        EngineRPM = idleRPM;
+        currentGear = 1;
+        EngineThrottle = EngineOutputTorque = EngineBrakeAxleTorque = 0f;
+        ClutchKickTorque = ClutchCouplingTorque = ClutchEngagementRate = 0f;
+        automaticClutchEngagement = manualClutchEngagement = finalClutchEngagement = 1f;
+        clutchKick.Cancel();
+        clutchKickArmed = false;
+        previousClutchInput = 0f;
+        clutchKickGear = 0;
+        previousDriveRPM = previousDriveTorque = previousDriveRatio = 0f;
+        hasDriveSample = false;
+        DrivetrainRPM = SignedDrivetrainRPM = SpeedKmh = LongitudinalAcceleration = VehicleSlipAngle = 0f;
+        LimiterFactor = 1f;
+        DynamicsSampleValid = false;
+        var body = GetComponent<Rigidbody>();
+        previousBodyVelocity = body != null ? body.linearVelocity : Vector3.zero;
+        previousBodyPosition = transform.position;
+        currentHandbrakeGripMultiplier = leftPowerGrip = rightPowerGrip = leftRecoveredGrip = rightRecoveredGrip = 1f;
+        RearLeftCombinedSlipMultiplier = RearRightCombinedSlipMultiplier = RearLeftGripMultiplier = RearRightGripMultiplier = 1f;
+        CombinedSlipEntryWeight = 0f;
+        rearLeftTorqueShare = .5f;
+        driftReleaseRecovery = false;
+        frontLeftBrake.Reset(); frontRightBrake.Reset(); rearLeftBrake.Reset(); rearRightBrake.Reset();
+        foreach (var wheel in new[] { frontLeft, frontRight, backLeft, backRight })
+            if (wheel != null) wheel.motorTorque = wheel.brakeTorque = wheel.steerAngle = 0f;
+        if (runtimeInitialized)
+        {
+            var left = backLeft.sidewaysFriction;
+            left.stiffness = rearLeftNormalStiffness;
+            backLeft.sidewaysFriction = left;
+            var right = backRight.sidewaysFriction;
+            right.stiffness = rearRightNormalStiffness;
+            backRight.sidewaysFriction = right;
+            if (frontAxleRecovery != null) frontAxleRecovery.ResetRuntime();
+        }
+        observedPad = null;
+        padActivityAnchor = Vector3.zero;
+        UpdateVisualWheels();
     }
 
     public enum DrivingSource { Keyboard, Gamepad, Wheel }

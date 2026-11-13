@@ -17,6 +17,7 @@ public sealed class ServiceBrakeAssist
     }
 
     float pressure = 1f;
+    public void Reset() => pressure = 1f;
 
     public float Apply(WheelCollider wheel, Rigidbody body, float requestedTorque,
         Settings settings, bool bypass, float dt)

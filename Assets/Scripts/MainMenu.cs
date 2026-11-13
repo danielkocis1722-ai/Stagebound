@@ -5,6 +5,11 @@ using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
+    // One-shot navigation intent; never persists across application sessions.
+    public static bool OpenStageSelectOnNextLoad { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetNavigation() => OpenStageSelectOnNextLoad = false;
 
     // References
     [Tooltip("Optional future mixer with MasterVolume/MusicVolume/SFXVolume exposed in dB.")]
@@ -55,6 +60,15 @@ public class MainMenu : MonoBehaviour
         cars = CarSelectPanel.Create(shade, vehicleCatalog, ShowCarMenu, ChooseCar);
         maps = StageSelectPanel.Create(shade, stageCatalog, ShowPlayMenu, StartStage);
         StageboundMenuUI.Select(play);
+        bool openStages = OpenStageSelectOnNextLoad;
+        OpenStageSelectOnNextLoad = false;
+        if (openStages)
+        {
+            menu.SetActive(false);
+            var selected = VehicleSelection.Resolve(vehicleCatalog);
+            if (selected != null) maps.Show(selected);
+            else cars.Show();
+        }
     }
 
     // Selection and navigation
@@ -65,23 +79,27 @@ public class MainMenu : MonoBehaviour
 
     public void ShowCarSelect()
     {
+        StageboundPresentation.Switch(() =>
+        {
         menu.SetActive(false);
         maps.gameObject.SetActive(false);
         cars.Show();
+        });
     }
 
     private void ShowCarMenu()
     {
+        StageboundPresentation.Switch(() => {
         menu.SetActive(true);
         StageboundMenuUI.Select(play);
+        });
     }
 
     private void ChooseCar(VehicleDefinition vehicle)
     {
         if (!VehicleSelection.Save(vehicleCatalog, vehicle))
             return;
-        cars.gameObject.SetActive(false);
-        maps.Show(vehicle);
+        StageboundPresentation.Switch(() => { cars.gameObject.SetActive(false); maps.Show(vehicle); });
     }
 
     private void ShowPlayMenu()
@@ -109,19 +127,23 @@ public class MainMenu : MonoBehaviour
         PauseMenu.ResetPauseState();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        SceneManager.LoadScene(stage.BuildIndex);
+        StageboundPresentation.LoadScene(stage.scenePath);
     }
 
     public void ShowSettings()
     {
+        StageboundPresentation.Switch(() => {
         menu.SetActive(false);
         settings.Show();
+        });
     }
 
     private void ShowMenu()
     {
+        StageboundPresentation.Switch(() => {
         menu.SetActive(true);
         StageboundMenuUI.Select(settingsButton);
+        });
     }
 
     public void Quit()

@@ -14,9 +14,13 @@ public class PauseMenu : MonoBehaviour
 
     private CarController car;
     private RespawnManager respawn;
+    private RaceFlowPresentation flow;
     private RaceHUD hud;
     private GameObject canvasRoot, menu;
     private AudioSettingsPanel settings;
+    private StageResultsPanel results;
+    private bool loadingMenu;
+    public bool ShowingResults => results != null && results.gameObject.activeSelf;
     private Button resumeButton;
     private TMP_Text notice;
     private bool paused, carWasEnabled, hudWasEnabled, hudWasEditing;
@@ -40,10 +44,13 @@ public class PauseMenu : MonoBehaviour
     {
         car = GetComponent<CarController>();
         respawn = GetComponent<RespawnManager>();
+        flow = GetComponent<RaceFlowPresentation>();
+        if (flow == null) flow = gameObject.AddComponent<RaceFlowPresentation>();
     }
 
     private void Update()
     {
+        if (ShowingResults || loadingMenu) return;
         // Settings owns Back/Cancel while open, including its modal.
         if (paused && settings != null && settings.gameObject.activeInHierarchy) return;
         var keyboard = Keyboard.current;
@@ -85,7 +92,7 @@ public class PauseMenu : MonoBehaviour
 
     public void Resume()
     {
-        if (!paused)
+        if (!paused || ShowingResults)
             return;
         paused = IsPaused = false;
         if (canvasRoot != null)
@@ -105,12 +112,15 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartStage()
     {
+        if (loadingMenu) return;
         respawn.RestartStage();
+        if (results != null) results.gameObject.SetActive(false);
         Resume();
     }
 
     public void ShowSettings()
     {
+        if (ShowingResults) return;
         menu.SetActive(false);
         settings.Show();
     }
@@ -123,20 +133,56 @@ public class PauseMenu : MonoBehaviour
         StageboundMenuUI.Select(resumeButton);
     }
 
-    public void QuitToMainMenu()
+    public static void ShowStageResults(RaceTimer race)
     {
+        // The existing player/pause owner also owns the finish freeze.
+        foreach (var pause in FindObjectsByType<PauseMenu>())
+            if (pause.gameObject.scene == race.gameObject.scene)
+            {
+                pause.ShowResults(race);
+                return;
+            }
+        Debug.LogError("Stage results require the stage's player PauseMenu.", race);
+    }
+
+    public void ShowResults(RaceTimer race)
+    {
+        if (race == null || race.LastResult == null || ShowingResults) return;
+        flow.Finish();
+        Pause();
+        menu.SetActive(false);
+        settings.gameObject.SetActive(false);
+        if (results == null)
+            results = StageResultsPanel.Create(menu.transform.parent, RestartStage, () => LoadMainMenu(true), QuitToMainMenu);
+        respawn.raceTimer = race;
+        var rig = car.GetComponent<VehicleRigLoader>();
+        results.Show(race.stageDefinition, rig != null ? rig.CurrentDefinition?.displayName : null, race.LastResult);
+    }
+
+    public void QuitToMainMenu() => LoadMainMenu(false);
+
+    private void LoadMainMenu(bool stageSelect)
+    {
+        if (loadingMenu) return;
         if (string.IsNullOrWhiteSpace(mainMenuScene) || !Application.CanStreamedLevelBeLoaded(mainMenuScene))
         {
-            notice.text = "Main Menu scene is unavailable in the build configuration.";
+            const string message = "Main Menu scene is unavailable in the build configuration.";
+            if (ShowingResults) results.ShowError(message);
+            else if (notice != null) notice.text = message;
             return;
         }
 
-        Resume();
+        loadingMenu = true;
+        // Keep the car disabled until it is unloaded. Do not Resume into another driving frame.
+        if (results != null) results.gameObject.SetActive(false);
+        if (canvasRoot != null) canvasRoot.SetActive(false);
+        paused = false;
         ResetPauseState();
         StageboundAudioSettings.Save();
+        MainMenu.OpenStageSelectOnNextLoad = stageSelect;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        SceneManager.LoadScene(mainMenuScene);
+        StageboundPresentation.LoadScene(mainMenuScene);
     }
 
     private void BuildMenu()
@@ -207,12 +253,15 @@ public class PauseMenu : MonoBehaviour
         button.colors = colors;
         Label(rect, title, 22, 0);
         button.onClick.AddListener(action);
+        button.onClick.AddListener(() => StageboundPresentation.Sound(StageboundPresentation.Cue.Confirm));
         return button;
     }
 
     private void OnDisable()
     {
+        if (results != null) results.gameObject.SetActive(false);
         Resume();
+        if (flow != null) flow.Cancel();
     }
 
     private void OnDestroy()

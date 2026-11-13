@@ -141,7 +141,7 @@ public class WheelEffects : MonoBehaviour
         {
             if (wheel == null || wheel.collider == null)
                 continue;
-            if (!wheel.collider.GetGroundHit(out var hit))
+            if (car.DrivingBlocked || !wheel.collider.GetGroundHit(out var hit))
             {
                 wheel.hasPrevious = false;
                 wheel.markIntensity = 0f;
@@ -163,7 +163,11 @@ public class WheelEffects : MonoBehaviour
             float roadSpeed = Vector3.ProjectOnPlane(relativeVelocity, hit.normal).magnitude * 3.6f;
             float visualSpeed = Mathf.Max(roadSpeed, surfaceSpeed);
             float load = LoadFactor(hit.force, wheel.collider.sprungMass * Physics.gravity.magnitude);
-            float targetMark = SlipIntensity(slip, markSlipStart, markSlipFull) * load *
+            // Normalize visual onset to the tire's actual peak-slip range, without
+            // changing tire friction or the raw slip exposed to vehicle audio.
+            float visualSlip = Mathf.Max(Mathf.Abs(hit.sidewaysSlip) * .4f / Mathf.Max(.1f, wheel.collider.sidewaysFriction.extremumSlip),
+                Mathf.Abs(hit.forwardSlip) * .4f / Mathf.Max(.1f, wheel.collider.forwardFriction.extremumSlip));
+            float targetMark = SlipIntensity(visualSlip, markSlipStart, markSlipFull) * load *
                 Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.3f, Mathf.Max(1f, markMinSpeedKmh), visualSpeed));
             wheel.markIntensity = Mathf.Lerp(wheel.markIntensity, targetMark, 1f - Mathf.Exp(-markResponse * Time.fixedDeltaTime));
             if (wheel.previousSurface != hit.collider) wheel.hasPrevious = false;
@@ -200,13 +204,13 @@ public class WheelEffects : MonoBehaviour
             if (wheel.smoke != null)
             {
                 wheel.smoke.transform.SetPositionAndRotation(hit.point + hit.normal * contactOffset, Quaternion.FromToRotation(Vector3.forward, hit.normal));
-                float amount = SlipIntensity(slip, smokeSlipStart, smokeSlipFull) * load;
+                float amount = SlipIntensity(visualSlip, smokeSlipStart, smokeSlipFull) * load;
                 float speedFactor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, Mathf.Max(.1f, smokeMinSpeedKmh), visualSpeed));
                 float energy = Mathf.InverseLerp(smokeMinSpeedKmh, Mathf.Max(smokeMinSpeedKmh + .1f, smokeFullSpeedKmh), visualSpeed);
                 SetSmoke(wheel, amount * speedFactor * Mathf.Lerp(.35f, 1f, energy) * maxEmissionRate * wheel.smokeMultiplier);
                 var main = wheel.smoke.main;
                 float strength = Mathf.Clamp01(wheel.emissionRate / Mathf.Max(1f, maxEmissionRate));
-                main.startColor = new Color(.82f, .84f, .86f, Mathf.Lerp(.12f, .65f, strength));
+                main.startColor = new Color(.82f, .84f, .86f, Mathf.Lerp(.18f, .9f, strength));
                 main.startSize = new ParticleSystem.MinMaxCurve(Mathf.Lerp(.10f, .25f, strength), Mathf.Lerp(.20f, .48f, strength));
             }
         }
@@ -320,10 +324,14 @@ public class WheelEffects : MonoBehaviour
     {
         foreach (var wheel in wheels)
             if (wheel != null && wheel.ownsSmoke && wheel.smoke != null)
-                Destroy(wheel.smoke.gameObject);
+                Release(wheel.smoke.gameObject);
         if (runtimeSmokeMaterial != null)
-            Destroy(runtimeSmokeMaterial);
+            Release(runtimeSmokeMaterial);
         if (smokeTexture != null)
-            Destroy(smokeTexture);
+            Release(smokeTexture);
+    }
+    private static void Release(UnityEngine.Object resource)
+    {
+        if (Application.isPlaying) Destroy(resource); else DestroyImmediate(resource);
     }
 }

@@ -186,7 +186,9 @@ public class FrontAxleRecovery : MonoBehaviour
 
     private static float Smooth(float start, float end, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, Mathf.Max(start + .01f, end), value));
 
-    private void OnDisable()
+    private void OnDisable() => ResetRuntime();
+
+    public void ResetRuntime()
     {
         if (!initialized)
             return;

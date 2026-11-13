@@ -17,6 +17,7 @@ public class MenuSelectionHighlight : MonoBehaviour, IPointerEnterHandler, IPoin
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (!selected) StageboundPresentation.Sound(StageboundPresentation.Cue.Navigate);
         hovered = true;
         Refresh();
     }
@@ -29,6 +30,7 @@ public class MenuSelectionHighlight : MonoBehaviour, IPointerEnterHandler, IPoin
 
     public void OnSelect(BaseEventData eventData)
     {
+        if (!hovered) StageboundPresentation.Sound(StageboundPresentation.Cue.Navigate);
         selected = true;
         Refresh();
     }
