@@ -14,7 +14,7 @@ public class RaceHUD : MonoBehaviour
     public float resultDisplayDuration = 5f;
     [SerializeField]
     private RaceTimer race;
-    private TMP_Text checkpoints, clock, delta, best, status, result;
+    private TMP_Text clock, result;
     private InstrumentCluster cluster;
     private CarController boundCar;
     private VehicleRigLoader rigLoader;
@@ -27,10 +27,7 @@ public class RaceHUD : MonoBehaviour
     private bool hudEditMode;
     private Rect lastSafeArea;
     private Vector2Int lastScreenSize;
-    private const float PanelScale = .65f;
     private static readonly Color Mint = new Color32(91, 255, 191, 255);
-    private static readonly Color Red = new Color32(255, 102, 111, 255);
-    private static readonly Color Muted = new Color32(157, 174, 193, 255);
 
     private void EnsureHUD()
     {
@@ -61,24 +58,16 @@ public class RaceHUD : MonoBehaviour
         safe.anchorMax = new Vector2(Screen.safeArea.xMax / Screen.width, Screen.safeArea.yMax / Screen.height);
         safe.offsetMin = safe.offsetMax = Vector2.zero;
         safeArea = safe;
-        var top = Panel(safe, "Timing", new Vector2(.5f, 1), new Vector2(0, -30), new Vector2(600, 182));
-        StageboundMenuUI.Panel(top, "Timing accent", Vector2.up, Vector2.zero, new Vector2(5, 182), Mint);
-        Text(top, "STAGEBOUND  /  TIME ATTACK", 18, new Vector2(24, -16), Muted);
-        clock = Text(top, "00:00.000", 56, new Vector2(24, -43), Color.white);
-        delta = Text(top, "SPLIT  --", 23, new Vector2(350, -65), Muted);
-        best = Text(top, "BEST  --:--.---", 20, new Vector2(24, -119), Muted);
-        status = Text(top, "READY", 18, new Vector2(24, -150), Mint);
-        top.localScale = Vector3.one * PanelScale;
+        var top = Panel(safe, "Timing", new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(304, 94));
+        clock = InstrumentCluster.Label(top, "00:00.000", 46, new Vector2(0, 15), new Vector2(300, 62), Color.white);
+        clock.fontStyle = FontStyles.Bold;
+        InstrumentCluster.Bar(top, "Clock underline", new Vector2(0, -15), new Vector2(268, 2), Mint);
         var right = Panel(safe, "Instrument cluster", new Vector2(1, 0), new Vector2(-28, 28), new Vector2(680, 310));
         right.GetComponent<Image>().color = new Color32(7, 14, 22, 0);
         cluster = right.gameObject.AddComponent<InstrumentCluster>();
         BindCluster();
-        checkpoints = InstrumentCluster.Label(top, "CHECKPOINT  0 / 0", 18, new Vector2(156, 63), new Vector2(245, 28), Mint);
-        if (race.driftScore != null)
-        {
-            driftHUD = root.AddComponent<DriftHUD>();
-            driftHUD.Initialize(safe, race, race.driftScore);
-        }
+        driftHUD = root.AddComponent<DriftHUD>();
+        driftHUD.Initialize(safe, race, race.driftScore, clock);
 
         editLabel = Text(safe, "HUD EDIT MODE • DRAG PANELS • F2 DONE • SHIFT+F2 RESET • T BACKGROUND", 13, Vector2.zero, Mint);
         editLabel.rectTransform.anchorMin = editLabel.rectTransform.anchorMax = Vector2.zero;
@@ -117,12 +106,11 @@ public class RaceHUD : MonoBehaviour
                 car.redlineRPM, definition != null ? definition.displayName : "STAGEBOUND");
             cluster.Present(car.SpeedKmh, car.EngineRPM, car.CurrentGearText, car.redlineRPM, Time.deltaTime, car.RevCutActive);
         }
-        clock.text = RaceTimer.FormatTime(race.elapsedTime);
-        best.text = "BEST  " + (race.HasBest ? RaceTimer.FormatTime(race.BestTime) : "--:--.---");
-        checkpoints.text = $"CHECKPOINT  {race.PassedCheckpoints} / {race.TotalCheckpoints}";
-        delta.text = "SPLIT  " + (race.Delta.HasValue ? DeltaText(race.Delta) : race.LatestSplit.HasValue ? RaceTimer.FormatTime(race.LatestSplit.Value) : "--");
-        delta.color = !race.Delta.HasValue ? Muted : race.Delta.Value <= 0 ? Mint : Red;
-        status.text = !race.TrackReady ? "SETUP REQUIRED: START + CHECKPOINTS" : race.raceRunning ? (race.InDriftZone ? "DRIFT ZONE   /   SCORING" : "TIME ATTACK") : race.LastResult != null ? "STAGE COMPLETE / RESTART TO RUN AGAIN" : "CROSS START TO BEGIN";
+        driftHUD.Present(Time.deltaTime);
+        float adjusted = Mathf.Max(0, race.elapsedTime - driftHUD.DisplayedCredit);
+        clock.text = RaceTimer.FormatTime(adjusted);
+        clock.color = Color.Lerp(Color.white, Mint, driftHUD.ClockPulse);
+        clock.rectTransform.localScale = Vector3.one * (1f + .07f * driftHUD.ClockPulse);
         UpdateResults(Time.unscaledTime);
     }
 
@@ -158,8 +146,6 @@ public class RaceHUD : MonoBehaviour
 
         timingPanel.RefreshLayout();
         vehiclePanel.RefreshLayout();
-        if (driftHUD != null)
-            driftHUD.Panel.RefreshLayout();
         var keyboard = Keyboard.current;
         if (keyboard != null && keyboard.f2Key.wasPressedThisFrame)
         {
@@ -174,8 +160,6 @@ public class RaceHUD : MonoBehaviour
             bool transparent = !timingPanel.BackgroundTransparent;
             timingPanel.SetBackgroundTransparent(transparent);
             vehiclePanel.SetBackgroundTransparent(transparent);
-            if (driftHUD != null)
-                driftHUD.Panel.SetBackgroundTransparent(transparent);
             PlayerPrefs.Save();
         }
     }
@@ -189,8 +173,6 @@ public class RaceHUD : MonoBehaviour
             timingPanel.SetEditMode(enabled);
         if (vehiclePanel != null)
             vehiclePanel.SetEditMode(enabled);
-        if (driftHUD != null)
-            driftHUD.Panel.SetEditMode(enabled);
         Cursor.lockState = enabled ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = enabled;
     }
@@ -201,8 +183,6 @@ public class RaceHUD : MonoBehaviour
             timingPanel.ResetPosition();
         if (vehiclePanel != null)
             vehiclePanel.ResetPosition();
-        if (driftHUD != null)
-            driftHUD.Panel.ResetPosition();
         PlayerPrefs.Save();
     }
 
@@ -246,8 +226,6 @@ public class RaceHUD : MonoBehaviour
         if (focused && editLabel != null)
             SetHUDEditMode(hudEditMode);
     }
-
-    private static string DeltaText(float? value) => value.HasValue ? (value.Value <= 0 ? "-" : "+") + Mathf.Abs(value.Value).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " s" : "--";
 
     private static RectTransform Panel(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size) =>
         StageboundMenuUI.Panel(parent, name, anchor, position, size, new Color32(10, 18, 29, 235));

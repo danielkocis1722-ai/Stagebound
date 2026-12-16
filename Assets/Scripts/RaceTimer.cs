@@ -18,6 +18,9 @@ public class RaceTimer : MonoBehaviour
     // Only the incremental credit survives the stage cap.
     public float ZoneCredit => Mathf.Max(0f, StyleCreditFor(zoneStartScore + ZonePoints) - StyleCreditFor(zoneStartScore));
     public float ZonePoints => driftScore == null ? 0f : Mathf.Max(0, driftScore.TotalDriftScore - zoneStartScore);
+    // The HUD applies this total only once a zone has closed. Raw splits
+    // and saved results continue to use the original timing model.
+    public float CompletedCredit { get; private set; }
     private float zoneStartScore;
     public float BestTime { get; private set; }
     public float BestRawTime { get; private set; }
@@ -131,6 +134,7 @@ public class RaceTimer : MonoBehaviour
         if (driftScore != null) driftScore.EndCombo();
         PassedCheckpoints++;
         if (InDriftZone) zoneStartScore = driftScore != null ? driftScore.TotalDriftScore : 0f;
+        else CompletedCredit = driftScore != null ? StyleCreditFor(driftScore.TotalDriftScore) : 0f;
         Delta = bestSplits.Length == TotalCheckpoints ? elapsedTime - bestSplits[index - 1] : (float?)null;
     }
 
@@ -191,6 +195,7 @@ public class RaceTimer : MonoBehaviour
         elapsedTime = 0;
         PassedCheckpoints = 0;
         zoneStartScore = 0f;
+        CompletedCredit = 0f;
         raceRunning = NewBest = false;
         Delta = null;
         splits.Clear();
