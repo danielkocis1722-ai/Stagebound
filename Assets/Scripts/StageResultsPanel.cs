@@ -18,6 +18,8 @@ public sealed class StageResultsPanel : MonoBehaviour
     private float acceptInputAfter;
     private CanvasGroup reveal;
     private float revealTime;
+    private DriftCreditRoll finalZone;
+    private RectTransform finalZoneRoot;
     public RaceTimer.RunResult DisplayedResult { get; private set; }
 
     public static StageResultsPanel Create(Transform parent, Action onRestart, Action onStages, Action onMenu)
@@ -87,10 +89,20 @@ public sealed class StageResultsPanel : MonoBehaviour
         return Label(card, "", 30, 18, 32, 312, 44, valueColor);
     }
 
-    public void Show(StageDefinition definition, string carName, RaceTimer.RunResult result)
+    public void Show(StageDefinition definition, string carName, RaceTimer.RunResult result, RaceTimer race = null)
     {
         if (result == null) throw new ArgumentNullException(nameof(result));
         DisplayedResult = result;
+        // An odd last checkpoint leaves the final drift zone open until finish.
+        bool endsInZone = race != null && (race.PassedCheckpoints & 1) != 0 && race.driftScore != null;
+        if (endsInZone && finalZoneRoot == null)
+        {
+            finalZoneRoot = InstrumentCluster.Rect(content, "Final drift zone", new Vector2(540, 391), new Vector2(395, 70));
+            finalZoneRoot.localScale = Vector3.one * .78f;
+            finalZone = new DriftCreditRoll(finalZoneRoot, Vector2.zero);
+        }
+        if (finalZoneRoot != null) finalZoneRoot.gameObject.SetActive(endsInZone);
+        if (endsInZone) finalZone.ShowReward(race.ZonePoints, race.ZoneCredit);
         leaderboard.Show(result.Board, result.Rank);
         place.text = result.Rank > 0 ? $"THIS RUN   /   #{result.Rank:00}" : "THIS RUN   /   OUTSIDE TOP 5";
         // A finish-frame handbrake/confirm press must not immediately restart the stage.
@@ -132,6 +144,8 @@ public sealed class StageResultsPanel : MonoBehaviour
     private void LateUpdate()
     {
         revealTime += Time.unscaledDeltaTime;
+        if (finalZoneRoot != null && finalZoneRoot.gameObject.activeSelf && finalZone.Headline.enabled)
+            finalZone.Render(revealTime);
         reveal.alpha = Mathf.SmoothStep(0, 1, revealTime / .28f);
         Fit();
         Cursor.lockState = CursorLockMode.None;

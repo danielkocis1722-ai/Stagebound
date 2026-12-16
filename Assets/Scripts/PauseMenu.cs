@@ -156,7 +156,7 @@ public class PauseMenu : MonoBehaviour
             results = StageResultsPanel.Create(menu.transform.parent, RestartStage, () => LoadMainMenu(true), QuitToMainMenu);
         respawn.raceTimer = race;
         var rig = car.GetComponent<VehicleRigLoader>();
-        results.Show(race.stageDefinition, rig != null ? rig.CurrentDefinition?.displayName : null, race.LastResult);
+        results.Show(race.stageDefinition, rig != null ? rig.CurrentDefinition?.displayName : null, race.LastResult, race);
     }
 
     public void QuitToMainMenu() => LoadMainMenu(false);

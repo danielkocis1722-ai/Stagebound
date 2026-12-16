@@ -42,10 +42,23 @@ public static class DriftZoneValidation
             timer.PassCheckpoint(2);
             Slide();
             Check(!score.ComboActive && score.BankedDriftScore == first && score.TotalDriftScore == first, "Zone closed");
+            Check(Mathf.Approximately(timer.ZoneCredit, score.StyleCredit), "First zone credit");
             timer.PassCheckpoint(3);
             Check(timer.ZonePoints == 0 && timer.InDriftZone, "Final zone starts fresh");
             Slide();
             Check(score.FinishRun() > first && score.StyleCredit > 0, "Final segment scored");
+            Check(Mathf.Approximately(timer.ZoneCredit, score.StyleCredit - timer.StyleCreditFor(first)), "Only new credit");
+            var ui = InstrumentCluster.Rect(owner.transform, "Reward test", Vector2.zero, new Vector2(452, 116));
+            var roll = new DriftCreditRoll(ui, Vector2.zero);
+            roll.ShowReward(2840, 1.42f);
+            roll.Render(.9f);
+            Check(roll.Headline.rectTransform.anchoredPosition.y < 0 && roll.Headline.alpha < 1, "Points slide and blur");
+            roll.Render(1.3f);
+            var labels = ui.GetComponentsInChildren<TMPro.TMP_Text>();
+            Check(Array.Exists(labels, t => t.enabled && t.text == $"−{1.42f:0.000} s") &&
+                Array.FindAll(labels, t => t.enabled).Length == 1, "Only seconds remain");
+            roll.ShowStart();
+            Check(roll.Headline.enabled && roll.Headline.rectTransform.anchoredPosition == Vector2.zero, "Next gate resets roll");
             timer.ResetTimer();
             Check(!timer.InDriftZone && score.TotalDriftScore == 0 && timer.ZonePoints == 0, "Restart cleared scores");
             for (int i = 7; i >= 1; i--) StageLeaderboard.Submit(key, "Test", i, 100);

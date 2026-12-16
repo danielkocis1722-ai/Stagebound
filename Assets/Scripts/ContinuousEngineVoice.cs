@@ -93,6 +93,7 @@ public sealed class ContinuousEngineVoice : MonoBehaviour
     float rpm, load, level, rpmBlend, loadBlend, levelBlend, samplePeriod;
     volatile float targetRPM, targetLoad, targetLevel;
     AudioClip carrier;
+    public volatile bool Paused;
 
     static float[] ReadMono(AudioClip clip)
     {
@@ -218,7 +219,12 @@ public sealed class ContinuousEngineVoice : MonoBehaviour
 
     void OnAudioFilterRead(float[] data, int channels)
     {
-        if (bands == null) return;
+        // This filter generates its own PCM even when the carrier is paused.
+        if (Paused || bands == null)
+        {
+            Array.Clear(data, 0, data.Length);
+            return;
+        }
         float speed = targetRPM, throttle = targetLoad, volume = targetLevel;
         float effort = targetCombustion;
         float pull = targetPressure, lift = targetRelease, braking = targetDrag;

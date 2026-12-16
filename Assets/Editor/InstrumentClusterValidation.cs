@@ -92,7 +92,7 @@ public static class InstrumentClusterValidation
             Check(((TMP_Text)Field(drift, "drift")).text.Contains("READY"), "drift bank expiry display");
             race.PassCheckpoint(2);
             updateDrift.Invoke(drift, null);
-            Check(((TMP_Text)Field(drift, "headline")).text.Contains("PTS"), "zone score popup");
+            Check(((DriftCreditRoll)Field(drift, "reward")).Headline.text.Contains("PTS"), "zone score popup");
             race.PassCheckpoint(3);
             Set(scoring, "<ComboActive>k__BackingField", true);
             Set(scoring, "<ActiveComboScore>k__BackingField", 1320f);
@@ -100,7 +100,7 @@ public static class InstrumentClusterValidation
             updateDrift.Invoke(drift, null);
             Set(drift, "bannerTime", 1f);
             updateDrift.Invoke(drift, null);
-            Check(((TMP_Text)Field(drift, "headline")).text == "DRIFT!", "zone start popup");
+            Check(((DriftCreditRoll)Field(drift, "reward")).Headline.text == "DRIFT!", "zone start popup");
             var camObject = new GameObject("Preview camera"); SceneManager.MoveGameObjectToScene(camObject, scene);
             var camera = camObject.AddComponent<Camera>(); camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color32(33, 43, 51, 255);
             camera.scene = scene;

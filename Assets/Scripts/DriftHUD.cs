@@ -8,12 +8,13 @@ public class DriftHUD : MonoBehaviour
     private DriftScoreSystem score;
     private TMP_Text drift, style, debug;
     private CanvasGroup emphasis, callout;
-    private TMP_Text headline, instruction, total;
+    private TMP_Text instruction, total;
+    private DriftCreditRoll reward;
     private RectTransform banner, progress;
     private int shownCheckpoint;
     private float bannerTime;
     private static readonly Color Mint = StageboundMenuUI.Mint;
-    private static readonly Color Gold = new Color32(255, 207, 100, 255);
+    private const float StartDuration = 1.65f;
 
     public DraggableHUDPanel Panel { get; private set; }
 
@@ -46,8 +47,7 @@ public class DriftHUD : MonoBehaviour
             var slash = InstrumentCluster.Bar(banner, "Speed stripe", new Vector2(-210 + i * 10, 0), new Vector2(6, 116), Mint);
             slash.rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
         }
-        headline = InstrumentCluster.Label(banner, "", 57, new Vector2(10, 15), new Vector2(395, 76), Mint);
-        headline.fontStyle = FontStyles.Bold | FontStyles.Italic;
+        reward = new DriftCreditRoll(banner, new Vector2(10, 15));
         instruction = InstrumentCluster.Label(banner, "", 17, new Vector2(10, -33), new Vector2(392, 29), Color.white);
         Canvas.ForceUpdateCanvases();
         Panel = panel.gameObject.AddComponent<DraggableHUDPanel>();
@@ -76,15 +76,16 @@ public class DriftHUD : MonoBehaviour
         else if (shownCheckpoint != race.PassedCheckpoints)
         {
             shownCheckpoint = race.PassedCheckpoints;
-            bannerTime = 1.65f;
-            headline.text = zone ? "DRIFT!" : $"+{race.ZonePoints:N0} PTS";
-            headline.color = zone ? Mint : Gold;
-            headline.fontSize = zone ? 57 : 43;
+            bannerTime = zone ? StartDuration : DriftCreditRoll.Duration;
+            if (zone) reward.ShowStart();
+            else reward.ShowReward(race.ZonePoints, race.ZoneCredit);
             instruction.text = zone ? $"ZONE {race.ZoneNumber:00}   /   SCORE UNTIL {end}" : $"ZONE {race.ZoneNumber:00}   /   COMPLETE";
             StageboundPresentation.Sound(zone ? StageboundPresentation.Cue.Go : StageboundPresentation.Cue.Confirm);
         }
         bannerTime = Mathf.Max(0, bannerTime - Time.deltaTime);
-        float enter = Mathf.SmoothStep(0, 1, (1.65f - bannerTime) / .16f);
+        float elapsed = (zone ? StartDuration : DriftCreditRoll.Duration) - bannerTime;
+        if (!zone && bannerTime > 0) reward.Render(elapsed);
+        float enter = Mathf.SmoothStep(0, 1, elapsed / .16f);
         callout.alpha = enter * Mathf.SmoothStep(0, 1, bannerTime / .32f);
         banner.localScale = Vector3.one * Mathf.Lerp(1.18f, 1f, enter);
         banner.anchoredPosition = new Vector2(0, -184 + 20 * (1f - callout.alpha));

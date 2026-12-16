@@ -15,6 +15,8 @@ public class RaceTimer : MonoBehaviour
     public bool InDriftZone => raceRunning && (PassedCheckpoints & 1) != 0;
     public int ZoneCount => (TotalCheckpoints + 1) / 2;
     public int ZoneNumber => (PassedCheckpoints + 1) / 2;
+    // Only the incremental credit survives the stage cap.
+    public float ZoneCredit => Mathf.Max(0f, StyleCreditFor(zoneStartScore + ZonePoints) - StyleCreditFor(zoneStartScore));
     public float ZonePoints => driftScore == null ? 0f : Mathf.Max(0, driftScore.TotalDriftScore - zoneStartScore);
     private float zoneStartScore;
     public float BestTime { get; private set; }

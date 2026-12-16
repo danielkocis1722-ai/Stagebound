@@ -115,6 +115,7 @@ public class EngineAudioController : MonoBehaviour
     {
         if (voiceSource != null)
         {
+            voice.Paused = value;
             if (value) voiceSource.Pause();
             else voiceSource.UnPause();
             return;
