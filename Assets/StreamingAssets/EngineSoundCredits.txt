@@ -1,0 +1,51 @@
+Stagebound engine audio
+
+Engine, exhaust, throttle opening and redline samples
+ATG Simulator - Vehicle Noise Synthesizer / CarSample
+https://github.com/ATG-Simulator/VehicleNoiseSynthesizer/tree/4241caca5a18be0d47f0b8586df93b1b42d7020d/Assets/DemoSceneNWHSample/CarSample
+Edited for level, EQ and fades.
+
+MIT License
+
+Copyright (c) 2023 ATG Simulator
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Upper RPM layers from justinagaudelli-eng / supercar-engine-sound
+https://github.com/justinagaudelli-eng/supercar-engine-sound/tree/main/public/samples
+Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/
+Looped and pitch-flattened excerpts with additional crossfades and gain adjustments.
+
+Porsche 911 GT3 RS - engine and exhaust sound (YouTube 1t2wz1iLHJ4) by Supercars67
+https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus
+
+Porsche 911 GT3 RS - engine and exhaust sound (YouTube hpwTF8TXcaA) by NEW CARS 2015   Official
+https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_hpwTF8TXcaA).opus
+
+Porsche 911 GT3 RS (991) - engine and exhaust sound (YouTube otznJ2rBoks) by Automotion Media
+https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(991)_-_engine_and_exhaust_sound_(YouTube_otznJ2rBoks).opus
+
+McLaren 765LT - engine and exhaust sound (YouTube 5oSRv66QFW0) by Hungarian Supercar Spotters
+https://commons.wikimedia.org/wiki/File:McLaren_765LT_-_engine_and_exhaust_sound_(YouTube_5oSRv66QFW0).opus
+
+McLaren 600LT with Fi Exhaust system - engine and exhaust sound (YouTube RXj9PUkF0gk) by FiExhaust
+https://commons.wikimedia.org/wiki/File:McLaren_600LT_with_Fi_Exhaust_system_-_engine_and_exhaust_sound_(YouTube_RXj9PUkF0gk).opus
+
+McLaren 720S with Novitec exhaust - engine and exhaust sound (YouTube XfgP-gX7KNg) by Supercars67
+https://commons.wikimedia.org/wiki/File:McLaren_720S_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_XfgP-gX7KNg).opus

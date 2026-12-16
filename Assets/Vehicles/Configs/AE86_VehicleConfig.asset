@@ -82,7 +82,7 @@ MonoBehaviour:
         outWeight: 0
       - serializedVersion: 3
         time: 6500
-        value: 0.65
+        value: 0.81
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -91,7 +91,7 @@ MonoBehaviour:
         outWeight: 0
       - serializedVersion: 3
         time: 7000
-        value: 0.32
+        value: 0.69
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -100,7 +100,7 @@ MonoBehaviour:
         outWeight: 0
       - serializedVersion: 3
         time: 7500
-        value: 0.12
+        value: 0.55
         inSlope: 0
         outSlope: 0
         tangentMode: 0

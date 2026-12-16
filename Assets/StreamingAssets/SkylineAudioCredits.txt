@@ -1,3 +1,13 @@
+Skyline R32 legacy engine recordings
+Lamborghini Temerario with Novitec exhaust - engine and exhaust sound
+by NOVITEC, Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Lamborghini_Temerario_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_iSInroGsLfU).opus
+Loop preparation by justinagaudelli-eng (pitch flattening, looping and level matching)
+https://github.com/justinagaudelli-eng/supercar-engine-sound/tree/main/public/samples/temerario
+Stagebound edits include filtering, cycle alignment, crossfades and gain adjustments.
+
+Previous profiles
 Skyline R32 temporary engine audio
 Nissan Skyline - engine and exhaust sound (YouTube 96H5NNx74rQ)
 by D9 x (YouTube), via Wikimedia Commons (Braiion).
@@ -7,3 +17,9 @@ Creative Commons Attribution 3.0 Unported
 https://creativecommons.org/licenses/by/3.0/
 R34 sound test excerpts edited for the R32. Converted to mono, filtered,
 pitch-adjusted, level-matched and crossfaded into three engine load loops.
+
+Local Skyline R32 sound pack
+Nissan RB26DETT Stock Sound Mod by KCMIR0
+https://www.patreon.com/KCMIR0
+https://www.patreon.com/KCMIR0/posts/free-release-mod-103528054
+Selected FMOD engine loops converted to mono WAV, crossfaded and level matched for Stagebound.

@@ -81,16 +81,17 @@ public sealed class InstrumentCluster : MonoBehaviour
         Arc(parent, "Needle hub", 6, 6, 0, 360, Color.white);
         return needle;
     }
-    public void Present(float speed, float rpm, string gear, float limiter, float dt)
+    public void Present(float speed, float rpm, string gear, float limiter, float dt, bool revCut = false)
     {
         if (dialRoot == null) return;
         speed = float.IsFinite(speed) ? Mathf.Max(0, speed) : 0;
         rpm = float.IsFinite(rpm) ? Mathf.Max(0, rpm) : 0;
         shownSpeed = Mathf.Lerp(shownSpeed, speed, 1f - Mathf.Exp(-10f * dt));
-        shownRpm = Mathf.Lerp(shownRpm, rpm, 1f - Mathf.Exp(-18f * dt));
+        shownRpm = Mathf.Lerp(shownRpm, rpm, 1f - Mathf.Exp(-(revCut || rpm >= limiter - 350f ? 70f : 32f) * dt));
         speedNeedle.localEulerAngles = new Vector3(0, 0, GaugeAngle(shownSpeed, maxSpeed));
         rpmNeedle.localEulerAngles = new Vector3(0, 0, GaugeAngle(shownRpm, maxRpm));
         speedText.SetText("{0:000}", Mathf.Min(999f, Mathf.Round(speed)));
+        rpmText.color = revCut ? Red : Color.white;
         rpmText.SetText("{0:0}", Mathf.Round(rpm));
         if (lastGear != gear) { lastGear = gear; gearText.text = gear; gearPulse = 1f; }
         gearPulse = Mathf.MoveTowards(gearPulse, 0, dt * 7f);
@@ -102,7 +103,7 @@ public sealed class InstrumentCluster : MonoBehaviour
             bool on = progress > (i + .5f) / lights.Length;
             Color c = i < 4 ? Mint : Red;
             c.a = on ? (rpm >= threshold * .99f ? .8f + .2f * Mathf.Sin(Time.unscaledTime * 12f) : 1f) : .12f;
-            lights[i].color = c;
+            lights[i].color = revCut ? Red : c;
         }
     }
     public static RectTransform Rect(Transform parent, string name, Vector2 position, Vector2 size)

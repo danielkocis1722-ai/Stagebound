@@ -59,3 +59,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Locally imported third-party engine samples and profiles
+/Assets/Resources/LocalEngines/
+/Assets/Resources/LocalEngines.meta

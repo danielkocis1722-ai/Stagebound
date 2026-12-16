@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a192bb4d0904f21aa8e64fedef34d7b, type: 3}
+  m_Name: RX7_Recorded
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  layers:
+  - clip: {fileID: 8300000, guid: ca8b709baf9fb32fd4bb2ce6af7ee28a, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 1017.030
+    gain: 1
+  - clip: {fileID: 8300000, guid: 1f46050ea32fc056413b437727bce423, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 1322.400
+    gain: 1
+  - clip: {fileID: 8300000, guid: e79d04ee7b433316756f785b55b2aaf9, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 1809.600
+    gain: 1
+  - clip: {fileID: 8300000, guid: bae315bc63242eb82ffcdf34f8baa254, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 2289.840
+    gain: 1
+  - clip: {fileID: 8300000, guid: ecb666df6aa5633192482ab7524e4d46, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 2757.030
+    gain: 1
+  - clip: {fileID: 8300000, guid: 074a889a602bab91dd945802e8084b96, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 3264.240
+    gain: 1
+  - clip: {fileID: 8300000, guid: 6cc77ddded08b7bbc5de209a81a90dfb, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 3830.610
+    gain: 1
+  - clip: {fileID: 8300000, guid: d57a372f14611c09cb5abe58c97db779, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 4330.860
+    gain: 1
+  - clip: {fileID: 8300000, guid: 70c960ff132cdf9cefcb5585af08a0e6, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 4667.550
+    gain: 1
+  - clip: {fileID: 8300000, guid: 93f98d1cbb6e6662719f0cc9366cebf7, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5018.160
+    gain: 1
+  - clip: {fileID: 8300000, guid: bef017df37c673b750bada6aad6d7924, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5467.080
+    gain: 1
+  - clip: {fileID: 8300000, guid: 8eaefcdbb7cec6171821a5ae1befd8a7, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5935.140
+    gain: 1
+  - clip: {fileID: 8300000, guid: a9d38f3534ba456e7e3701aad822271e, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 6391.890
+    gain: 1
+  - clip: {fileID: 8300000, guid: 61c6c3318a4c223c60728e895d48387a, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 6855.600
+    gain: 1
+  exhaust:
+  - clip: {fileID: 8300000, guid: 14565e91248da4ddb9afc4c742a31d81, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 995.280
+    gain: 1
+  - clip: {fileID: 8300000, guid: 2c106aa5fd081bda967b647d4eacc0fb, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 1964.460
+    gain: 1
+  - clip: {fileID: 8300000, guid: a4d977a23065b5181bef1300c38086c4, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 2355.960
+    gain: 1
+  - clip: {fileID: 8300000, guid: da7b7c80ee86cb8fa92ce4282eb6e135, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 2869.260
+    gain: 1
+  - clip: {fileID: 8300000, guid: 336e72f43e18c0be236d86969e8e0dc0, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 3347.760
+    gain: 1
+  - clip: {fileID: 8300000, guid: 70dce03610fdbd5b61d93841ef63bf19, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 3913.260
+    gain: 1
+  - clip: {fileID: 8300000, guid: 496859a337089b4255d1075019b2242d, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 4226.460
+    gain: 1
+  - clip: {fileID: 8300000, guid: edffefcda69abaf5ad0568bc6a56277e, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 4735.410
+    gain: 1
+  - clip: {fileID: 8300000, guid: 3182716c932a9065358aaf14712f8060, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5162.580
+    gain: 1
+  - clip: {fileID: 8300000, guid: 50487a6a465609c4764217c45f30bb55, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5587.140
+    gain: 1
+  - clip: {fileID: 8300000, guid: 9ab7c571dc074de2289d544c445c578d, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5982.120
+    gain: 1
+  - clip: {fileID: 8300000, guid: 29969a6bd6db058a69fe01bafd23ba1a, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 6541.530
+    gain: 1
+  - clip: {fileID: 8300000, guid: 1ab76377ef27963fe7fb230fab90cd7f, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 7060.920
+    gain: 1
+  upperRegister:
+  - clip: {fileID: 8300000, guid: 297e8d72a22302ad297367e625d57bc8, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 2640.000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 8cfba8a3387b9ef445990f23bccbcf30, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 3520.000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 30821a93f1a04f00b19ca90d038503eb, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 4400.000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 57c038e81a9cb673cbfb34fbbba99d32, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 5280.000
+    gain: 1
+  - clip: {fileID: 8300000, guid: bdec7025867e4e3b587a2eed2b1f1312, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 6160.000
+    gain: 1
+  continuousPlayback: 1
+  firingPulsesPerTurn: 0
+  engineGain: 0.49
+  exhaustGain: 0.87
+  upperGain: 0.74
+  throttleOpen: {fileID: 8300000, guid: 176bc80bbd331e8695ec42a83cc22186, type: 3}
+  exhaustCut: {fileID: 8300000, guid: 11dd4dacb7c018d02190093f0eb91c9b, type: 3}
+  idleVolume: 0.43
+  loadedVolume: 0.84
+  rpmSmoothTime: 0.026
+  volumeSmoothTime: 0.045
+  idleCutoff: 6200
+  highRPMCutoff: 15800
+  coastBrightness: 0.68
+  limiterDepth: 0.78
+  spatialBlend: 0.68
+  minDistance: 3.5
+  maxDistance: 45

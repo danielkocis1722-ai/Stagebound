@@ -42,9 +42,7 @@ MonoBehaviour:
   coastBrightness: 0.6
   minimumPitch: 0.35
   maximumPitch: 3
-  limiterRange: 0.025
-  limiterFrequency: 12
-  limiterDepth: 0.32
+  limiterDepth: 0.74
   spatialBlend: 0.8
   minDistance: 2.3
   maxDistance: 30

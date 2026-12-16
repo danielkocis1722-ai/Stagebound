@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a192bb4d0904f21aa8e64fedef34d7b, type: 3}
+  m_Name: R32_Novitec
+  m_EditorClassIdentifier: Assembly-CSharp::EngineAudioProfile
+  continuousPlayback: 1
+  firingPulsesPerTurn: 4
+  independentLoadLoops: 1
+  layers:
+  - clip: {fileID: 8300000, guid: b9a252a7b009465387fd5d9d19e4da53, type: 3}
+    loadedClip: {fileID: 0}
+    recordedRPM: 1000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 4c34686bbe04468fb2ed06802a1d70c5, type: 3}
+    loadedClip: {fileID: 8300000, guid: 4c57c293b2c148adba9b2cceb6ecf9dd, type: 3}
+    recordedRPM: 2000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 3d5ada0f50a34e079215de0c8f6a4690, type: 3}
+    loadedClip: {fileID: 8300000, guid: f5a281ffe4964d649e6c376cb7124767, type: 3}
+    recordedRPM: 3000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 7383d904f8f5463884908a3511a09797, type: 3}
+    loadedClip: {fileID: 8300000, guid: 5fb796186ded4ed4bdd338c12a7823ac, type: 3}
+    recordedRPM: 4000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 24e03d5c0e4d4f4a812d5ba6f356e732, type: 3}
+    loadedClip: {fileID: 8300000, guid: d6563c5c66f74aa292cc7f6280d51cb1, type: 3}
+    recordedRPM: 5000
+    gain: 1
+  - clip: {fileID: 8300000, guid: 08bdeb9b026f43aea6c582161d4a863c, type: 3}
+    loadedClip: {fileID: 8300000, guid: 2e7880df99b24f9cb2743e327897cba6, type: 3}
+    recordedRPM: 6000
+    gain: 1
+  - clip: {fileID: 8300000, guid: fc24dc2c094a46a8b0a91e2e3b9d4181, type: 3}
+    loadedClip: {fileID: 8300000, guid: 3eed333449ef4c6f8672367218bd401c, type: 3}
+    recordedRPM: 7000
+    gain: 1
+  idleVolume: 0.41
+  loadedVolume: 0.85
+  rpmSmoothTime: 0.036
+  volumeSmoothTime: 0.076
+  idleCutoff: 4800
+  highRPMCutoff: 13500
+  coastBrightness: 0.78
+  limiterDepth: 0.68
+  spatialBlend: 0.8
+  minDistance: 2.3
+  maxDistance: 30

@@ -178,7 +178,9 @@ public class CarController : MonoBehaviour
     public float RearLeftTorqueShare => rearLeftTorqueShare;
     public float DeliveredAxleTorque => backLeft.motorTorque + backRight.motorTorque;
     public float EngineBrakeAxleTorque { get; private set; }
-    public float LimiterFactor { get; private set; } = 1f;
+    public bool RevCutActive { get; private set; }
+    public float LimiterFactor => RevCutActive ? 0f : 1f;
+    private float cutTime;
     public bool IsShifting => shiftTimer > 0f;
 
     // STEERING
@@ -359,7 +361,8 @@ public class CarController : MonoBehaviour
                 if (ClutchInput <= .5f) ThrottleInput = currentKeyboardThrottle = 0f;
                 UpdateEngineThrottle();
                 UpdateClutch();
-                MoveEngineRPMTowards(Mathf.Lerp(idleRPM, redlineRPM, ThrottleInput));
+                UpdateRevCut(ThrottleInput);
+                FreeRev(ThrottleInput);
                 hasDriveSample = false;
             }
             // The countdown gates driving, not suspension/contact simulation or wheel poses.
@@ -402,7 +405,8 @@ public class CarController : MonoBehaviour
         previousDriveRPM = previousDriveTorque = previousDriveRatio = 0f;
         hasDriveSample = false;
         DrivetrainRPM = SignedDrivetrainRPM = SpeedKmh = LongitudinalAcceleration = VehicleSlipAngle = 0f;
-        LimiterFactor = 1f;
+        RevCutActive = false;
+        cutTime = 0f;
         DynamicsSampleValid = false;
         var body = GetComponent<Rigidbody>();
         previousBodyVelocity = body != null ? body.linearVelocity : Vector3.zero;
@@ -690,21 +694,43 @@ public class CarController : MonoBehaviour
     private void UpdateEngineRPM()
     {
         float effectiveThrottle = shiftTimer > 0f && ClutchInput <= 0.05f ? 0f : ThrottleInput;
-        float freeRevTarget = Mathf.Lerp(idleRPM, redlineRPM, effectiveThrottle);
+        UpdateRevCut(effectiveThrottle);
         SignedDrivetrainRPM = SignedRearWheelRPM * GearDirection * Mathf.Abs(GetCurrentGearRatio()) * finalDrive;
         DrivetrainRPM = Mathf.Abs(SignedDrivetrainRPM);
-        // Only a disconnected engine uses the existing free-rev target. Once
-        // connected, engine torque and clutch reaction in HandleMotor change RPM;
-        // there is no wheel-linked RPM target or synchronization bypass.
         if (currentGear == 0 || shiftTimer > 0f || HandbrakeInput > .05f || ClutchEngagement <= .001f)
-            MoveEngineRPMTowards(freeRevTarget);
+            FreeRev(effectiveThrottle);
     }
 
-    private void MoveEngineRPMTowards(float targetRPM)
+    // One cut signal drives combustion, engine sound and shift lights.
+    private void UpdateRevCut(float pedal)
     {
-        float rpmSpeed = targetRPM > EngineRPM ? engineRevUpSpeed : engineRevDownSpeed;
-        EngineRPM = Mathf.MoveTowards(EngineRPM, targetRPM, rpmSpeed * Time.fixedDeltaTime);
-        EngineRPM = Mathf.Clamp(EngineRPM, idleRPM, redlineRPM);
+        if (pedal <= .01f || EngineRPM < redlineRPM - 500f)
+            RevCutActive = false;
+        else if (RevCutActive)
+        {
+            cutTime += Time.fixedDeltaTime;
+            // Under load the wheels can hold the crank near redline. Allow a
+            // short firing pulse after 100 ms even if the shaft barely slows.
+            if (cutTime >= .099f || (cutTime >= .059f && EngineRPM <= redlineRPM - 220f))
+                RevCutActive = false;
+        }
+        else if (EngineRPM >= redlineRPM)
+        {
+            RevCutActive = true;
+            cutTime = 0f;
+        }
+    }
+
+    private void FreeRev(float pedal)
+    {
+        float speed = Mathf.InverseLerp(idleRPM, redlineRPM, EngineRPM);
+        float throttle = RevCutActive || pedal <= .01f ? 0f : EngineThrottle;
+        // The unloaded engine balances throttle against rising friction.
+        float drive = engineRevUpSpeed * throttle * (1f - .22f * speed);
+        float closedDrag = Mathf.Lerp(.38f, 1f, speed);
+        float drag = engineRevDownSpeed * Mathf.Lerp(closedDrag, speed, Mathf.Clamp01(throttle * 5f))
+            * (1f - throttle * throttle * throttle);
+        EngineRPM = Mathf.Clamp(EngineRPM + (drive - drag) * Time.fixedDeltaTime, idleRPM, redlineRPM);
     }
 
     // ENGINE TORQUE
@@ -712,7 +738,6 @@ public class CarController : MonoBehaviour
     {
         UpdateDifferential();
         EngineOutputTorque = 0f;
-        LimiterFactor = 1f;
         ClutchKickTorque = 0f;
         ClutchCouplingTorque = 0f;
         float torqueMultiplier = Mathf.Max(0f, torqueCurve.Evaluate(EngineRPM));
@@ -739,18 +764,13 @@ public class CarController : MonoBehaviour
         }
 
         float gearRatio = GetCurrentGearRatio();
-        float engineTorque = maxEngineTorque * torqueMultiplier * EngineThrottle;
-        // SOFT LIMITER
-        float limiterStart = redlineRPM - 400f;
-        float limiterFactor = 1f;
-        if (EngineRPM > limiterStart)
-        {
-            limiterFactor = Mathf.InverseLerp(redlineRPM, limiterStart, EngineRPM);
-        }
-
-        engineTorque *= limiterFactor;
-        EngineOutputTorque = engineTorque;
-        LimiterFactor = limiterFactor;
+        EngineOutputTorque = maxEngineTorque * torqueMultiplier * EngineThrottle * LimiterFactor;
+        // During fuel cut, apply crank drag through the clutch, so a connected
+        // engine cannot bounce independently of the driven wheels.
+        float coast = Mathf.InverseLerp(idleRPM, redlineRPM, EngineRPM) * Mathf.Clamp01(1f - EngineThrottle * 8f);
+        float dragTorque = engineInertia * engineRevDownSpeed * (2f * Mathf.PI / 60f)
+            * (RevCutActive ? .55f : .22f * coast * ClutchEngagement);
+        float engineTorque = EngineOutputTorque - dragTorque;
         if (!CanClutchKick() || currentGear != clutchKickGear || ClutchInput > 0.5f)
             clutchKick.Cancel();
         // Preserve the normal idle floor, but never turn an opposing shaft into
@@ -766,8 +786,7 @@ public class CarController : MonoBehaviour
         if (ClutchEngagement > .001f)
         {
             float deltaRPM = (engineTorque - transmitted) * Time.fixedDeltaTime / Mathf.Max(.05f, engineInertia) * (60f / (2f * Mathf.PI));
-            // Keep no-throttle free-engine drag on the uncoupled fraction only;
-            // do not add a new steady engine-braking force to the baseline car.
+            // The uncoupled fraction loses RPM without braking the wheels.
             float freeDrag = (1f - EngineThrottle) * (1f - ClutchEngagement) * engineRevDownSpeed * Time.fixedDeltaTime;
             EngineRPM = Mathf.Clamp(EngineRPM + deltaRPM - freeDrag, idleRPM, redlineRPM);
         }

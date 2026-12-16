@@ -17,8 +17,12 @@ public class EngineAudioController : MonoBehaviour
     private float supportingEnvelope;
     private float[] envelopes;
     private float[] loadedEnvelopes;
-    private float smoothedRPM, smoothedLoad, limiterPhase;
+    private float smoothedRPM, smoothedLoad, cutEnvelope;
+    private float pull, exhaustTail;
     private bool paused;
+    private ContinuousEngineVoice voice;
+    private AudioSource voiceSource;
+    private AudioLowPassFilter voiceFilter;
 
     private void Start()
     {
@@ -39,6 +43,22 @@ public class EngineAudioController : MonoBehaviour
                 return;
             }
             previousRPM = layer.recordedRPM;
+        }
+        if (profile.continuousPlayback)
+        {
+            smoothedRPM = car.idleRPM;
+            voiceSource = CreateSource(profile.layers[0].clip, car.idleRPM, out voiceFilter, true);
+            voiceSource.pitch = 1f;
+            voiceSource.volume = 1f;
+            if (voice.Initialize(profile, car.idleRPM))
+            {
+                voiceSource.Play();
+                return;
+            }
+            Debug.LogWarning("Cannot read mono engine PCM. Using standard layer playback.", this);
+            Destroy(voiceSource.gameObject);
+            voice = null;
+            voiceSource = null;
         }
         sources = new AudioSource[profile.layers.Length];
         loadedSources = new AudioSource[sources.Length];
@@ -69,7 +89,7 @@ public class EngineAudioController : MonoBehaviour
             supportingSource.PlayScheduled(startTime);
     }
 
-    private AudioSource CreateSource(AudioClip clip, float recordedRPM, out AudioLowPassFilter filter)
+    private AudioSource CreateSource(AudioClip clip, float recordedRPM, out AudioLowPassFilter filter, bool continuous = false)
     {
         var child = new GameObject("Engine Audio " + clip.name);
         child.transform.SetParent(transform, false);
@@ -83,6 +103,8 @@ public class EngineAudioController : MonoBehaviour
         source.spatialBlend = profile.spatialBlend;
         source.minDistance = profile.minDistance;
         source.maxDistance = Mathf.Max(profile.minDistance, profile.maxDistance);
+        // Unity runs filters in component order. Generate PCM before the low-pass.
+        if (continuous) voice = child.AddComponent<ContinuousEngineVoice>();
         filter = child.AddComponent<AudioLowPassFilter>();
         filter.cutoffFrequency = profile.idleCutoff;
         filter.lowpassResonanceQ = 1f;
@@ -91,6 +113,12 @@ public class EngineAudioController : MonoBehaviour
 
     private void SetPaused(bool value)
     {
+        if (voiceSource != null)
+        {
+            if (value) voiceSource.Pause();
+            else voiceSource.UnPause();
+            return;
+        }
         SetVoicesPaused(sources, value);
         SetVoicesPaused(loadedSources, value);
         if (supportingSource != null)
@@ -115,7 +143,7 @@ public class EngineAudioController : MonoBehaviour
 
     private void Update()
     {
-        if (sources == null)
+        if (sources == null && voice == null)
             return;
         bool shouldPause = PauseMenu.IsPaused || Time.timeScale <= 0f;
         if (paused != shouldPause)
@@ -126,15 +154,51 @@ public class EngineAudioController : MonoBehaviour
         if (paused)
             return;
 
-        float rpmBlend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(.01f, profile.rpmSmoothTime));
+        float rpmBlend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Clamp(profile.rpmSmoothTime, .01f, car.RevCutActive ? .012f : .03f));
         float volumeBlend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(.01f, profile.volumeSmoothTime));
         smoothedRPM = Mathf.Lerp(smoothedRPM, Mathf.Max(0f, car.EngineRPM), rpmBlend);
-        smoothedLoad = Mathf.Lerp(smoothedLoad, Mathf.Clamp01(car.ThrottleInput), volumeBlend);
+        float pedal = car.IsShifting && car.ClutchInput <= .05f ? 0f : Mathf.Clamp01(car.EngineThrottle);
+        smoothedLoad = Mathf.Lerp(smoothedLoad, pedal, volumeBlend);
         float volume = Mathf.Lerp(profile.idleVolume, profile.loadedVolume, smoothedLoad);
         volume *= Mathf.SmoothStep(0f, 1f, smoothedRPM / Mathf.Max(1f, car.idleRPM));
         float rpmAmount = Mathf.InverseLerp(car.idleRPM, car.redlineRPM, smoothedRPM);
         float cutoff = Mathf.Clamp(Mathf.Lerp(profile.idleCutoff, profile.highRPMCutoff, rpmAmount) *
             Mathf.Lerp(profile.coastBrightness, 1f, smoothedLoad), 80f, 22000f);
+
+        float cutTarget = car.RevCutActive ? 1f : 0f;
+        cutEnvelope = Mathf.Lerp(cutEnvelope, cutTarget, 1f - Mathf.Exp(-Time.deltaTime / .009f));
+        float limiter = 1f - profile.limiterDepth * cutEnvelope;
+        if (voice != null)
+        {
+            // Let the exhaust stay audible on lift. Only combustion is interrupted.
+            float overrun = .18f * rpmAmount * (1f - smoothedLoad);
+            // The same pedal opening sounds different on a free rev and a pull.
+            float coupled = car.currentGear == 0 || car.IsShifting || car.HandbrakeInput > .05f
+                ? 0f : Mathf.Clamp01(car.ClutchEngagement);
+            float effort = pedal * Mathf.Lerp(.54f, 1f, coupled);
+            // The clutch reports torque before gear multiplication. Wheel torque
+            // would exaggerate first gear. Longer ratios shade the exhaust only
+            // while transmitting power, never the crank frequency.
+            float transmitted = Mathf.Clamp01(car.ClutchCouplingTorque / Mathf.Max(1f, car.maxEngineTorque));
+            float tall = 0f;
+            var ratios = car.gearRatios;
+            if (car.currentGear > 0 && ratios != null && car.currentGear <= ratios.Length)
+                tall = Mathf.InverseLerp(2.25f, 1f, ratios[car.currentGear - 1]);
+            float drive = transmitted * coupled * pedal * rpmAmount;
+            float targetPull = drive * Mathf.Lerp(.25f, 1f, tall);
+            pull = Mathf.Lerp(pull, targetPull, 1f - Mathf.Exp(-Time.deltaTime / (targetPull > pull ? .14f : .042f)));
+
+            // Stored exhaust energy decays more slowly than the throttle closes.
+            // Keep a short tail through the shift, then let engine braking take over.
+            exhaustTail = Mathf.Lerp(exhaustTail, drive, 1f - Mathf.Exp(-Time.deltaTime / (drive > exhaustTail ? .08f : .23f)));
+            float lift = exhaustTail * (1f - pedal);
+            float braking = Mathf.Clamp01(-car.ClutchCouplingTorque / Mathf.Max(1f, car.maxEngineTorque * .25f))
+                * coupled * rpmAmount * (1f - pedal);
+            voice.SetTargets(Mathf.Max(0f, car.EngineRPM), pedal, (volume + overrun + .16f * lift) * (profile.exhaust != null && profile.exhaust.Length > 0 ? 1f : limiter),
+                effort, car.RevCutActive, pull, lift, braking);
+            voiceFilter.cutoffFrequency = cutoff;
+            return;
+        }
 
         int lower = 0;
         while (lower < sources.Length - 1 && smoothedRPM >= profile.layers[lower + 1].recordedRPM)
@@ -143,13 +207,8 @@ public class EngineAudioController : MonoBehaviour
         float crossfade = lower == upper ? 0f : Mathf.InverseLerp(profile.layers[lower].recordedRPM,
             profile.layers[upper].recordedRPM, smoothedRPM);
 
-        // Audio-only rounded cuts near the real redline. Never write to engine RPM.
-        limiterPhase = Mathf.Repeat(limiterPhase + Time.deltaTime * profile.limiterFrequency, 1f);
-        float limiterAmount = Mathf.InverseLerp(car.redlineRPM * (1f - profile.limiterRange),
-            car.redlineRPM, smoothedRPM) * Mathf.InverseLerp(.5f, .9f, smoothedLoad);
-        float limiter = 1f - profile.limiterDepth * limiterAmount *
-            (.5f - .5f * Mathf.Cos(limiterPhase * Mathf.PI * 2f));
-
+        float coastGain = profile.independentLoadLoops ? Mathf.Cos(smoothedLoad * Mathf.PI * .5f) : 1f - smoothedLoad;
+        float loadGain = profile.independentLoadLoops ? Mathf.Sin(smoothedLoad * Mathf.PI * .5f) : smoothedLoad;
         for (int i = 0; i < sources.Length; i++)
         {
             var source = sources[i];
@@ -159,9 +218,7 @@ public class EngineAudioController : MonoBehaviour
                 : i == upper ? Mathf.Sin(crossfade * Mathf.PI * .5f) : 0f;
             source.pitch = Pitch(profile.layers[i].recordedRPM);
             float layerVolume = volume * weight * profile.layers[i].gain;
-            // Load pairs share combustion phase, so a linear blend avoids a mid-load boost.
-            float loadedWeight = loadedSources[i] != null ? smoothedLoad : 0f;
-            float targetVolume = layerVolume * (1f - loadedWeight);
+            float targetVolume = loadedSources[i] != null ? layerVolume * coastGain : layerVolume;
             // Smooth the base envelope while the limiter supplies a continuous modulation.
             envelopes[i] = Mathf.Lerp(envelopes[i], targetVolume, volumeBlend);
             source.volume = envelopes[i] * limiter;
@@ -169,7 +226,7 @@ public class EngineAudioController : MonoBehaviour
             if (loadedSources[i] != null)
             {
                 loadedSources[i].pitch = source.pitch;
-                loadedEnvelopes[i] = Mathf.Lerp(loadedEnvelopes[i], layerVolume * loadedWeight, volumeBlend);
+                loadedEnvelopes[i] = Mathf.Lerp(loadedEnvelopes[i], layerVolume * loadGain, volumeBlend);
                 loadedSources[i].volume = loadedEnvelopes[i] * limiter;
                 loadedFilters[i].cutoffFrequency = cutoff;
             }
@@ -186,21 +243,22 @@ public class EngineAudioController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (sources == null)
+        if (sources == null && voice == null)
             return;
         SetPaused(true);
     }
 
     private void OnEnable()
     {
-        if (sources == null || paused)
+        if ((sources == null && voice == null) || paused)
             return;
         SetPaused(false);
     }
 
     private void OnDestroy()
     {
-        if (sources == null)
+        if (voiceSource != null) { Destroy(voiceSource.gameObject); return; }
+        if (sources == null && voice == null)
             return;
         foreach (var source in sources)
             if (source != null)

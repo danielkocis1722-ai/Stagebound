@@ -80,12 +80,18 @@ public class VehicleRigLoader : MonoBehaviour
         }
 
         var audio = GetComponent<VehicleAudio>();
-        if (definition.engineAudio != null)
+        // A tuned continuous profile takes precedence over older local experiments.
+        var profile = definition.engineAudio;
+        if (profile == null || !profile.continuousPlayback)
+            profile = Resources.Load<EngineAudioProfile>("LocalEngines/" + definition.vehicleId);
+        if (profile == null || profile.layers == null || profile.layers.Length == 0)
+            profile = definition.engineAudio;
+        if (profile != null)
         {
             var engineAudio = GetComponent<EngineAudioController>();
             if (engineAudio == null)
                 engineAudio = gameObject.AddComponent<EngineAudioController>();
-            engineAudio.profile = definition.engineAudio;
+            engineAudio.profile = profile;
             if (audio != null)
                 audio.EngineManagedExternally = true;
         }
