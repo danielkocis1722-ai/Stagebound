@@ -138,7 +138,7 @@ public static class StageResultsValidation
             respawn = carObject.GetComponent<RespawnManager>(); respawn.raceTimer = race;
             hud = timerObject.AddComponent<RaceHUD>(); hud.car = car;
             string key = StageRecords.OverallKey(stage, 1);
-            keys.Add(key); keys.Add(key + ".cars.v1.migrated"); keys.Add(key + ".cars.v1.index");
+            keys.Add(key); keys.Add(key + StageLeaderboard.Suffix); keys.Add(key + ".cars.v1.migrated"); keys.Add(key + ".cars.v1.index");
             Invoke(race, "Start");
             Check(race.TrackReady, "fixture route is valid");
         }
@@ -180,6 +180,8 @@ public static class StageResultsValidation
         Check(!fixture.race.raceRunning && fixture.pause.ShowingResults, "point-to-point finish opens full Results");
         Check(PauseMenu.IsPaused && Time.timeScale == 0 && !fixture.car.enabled && !fixture.hud.enabled, "finish uses existing pause ownership");
         Check(Cursor.visible && Cursor.lockState == CursorLockMode.None, "results cursor is available");
+        Check(completed.Rank == 1 && completed.Board.runs.Count == 1 &&
+            completed.Board.runs[0].time == completed.FinalAdjustedTime, "finish enters local leaderboard");
         Check(completed.DriftScore == 8460 && Mathf.Approximately(completed.StyleCredit, 4.23f), "existing scoring snapshot retained");
         Check(ReferenceEquals(fixture.Panel.DisplayedResult, completed), "display uses exact immutable snapshot");
         Check(((TMP_Text)Field(fixture.Panel, "finalTime")).text == RaceTimer.FormatTime(completed.FinalAdjustedTime), "final time matches timer");
@@ -189,6 +191,7 @@ public static class StageResultsValidation
         Check(saved.hasBest && Mathf.Approximately(saved.bestAdjustedTime, completed.FinalAdjustedTime), "saved best matches displayed result");
         fixture.race.FinishRace();
         Check(ReferenceEquals(fixture.race.LastResult, completed), "duplicate finish cannot replace results");
+        Check(StageLeaderboard.Read(fixture.race.StageRecordKey).runs.Count == 1, "duplicate finish ignored by leaderboard");
         fixture.pause.Resume();
         Check(fixture.pause.ShowingResults && Time.timeScale == 0, "Resume cannot bypass completed results");
         Invoke(fixture.hud, "UpdateResults", Time.unscaledTime);

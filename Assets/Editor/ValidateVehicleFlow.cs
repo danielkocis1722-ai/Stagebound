@@ -132,6 +132,7 @@ public static class ValidateVehicleFlow
             string prefix = StageRecords.OverallKey(stage, stage.checkpointCount);
             BackupInt(prefix + ".cars.v1.migrated");
             BackupString(prefix + ".cars.v1.index");
+            BackupString(prefix + StageLeaderboard.Suffix);
             BackupString(StageRecords.VehicleKey(stage, stage.checkpointCount, "ae86"));
         }
 
@@ -832,6 +833,7 @@ public static class ValidateVehicleFlow
                 BackupString(key);
             }
 
+            BackupString(testPrefix + StageLeaderboard.Suffix);
             BackupInt(testPrefix + ".cars.v1.migrated");
             timer.stageDefinition = testStage;
             timer.SendMessage("Start");
@@ -839,6 +841,7 @@ public static class ValidateVehicleFlow
             for (int i = 0; i < 100; i++)
                 yield return null;
             timer.StartRace();
+            timer.PassCheckpoint(1);
             var telemetry = car.GetComponent<DriftTelemetry>();
             var scoring = car.GetComponent<DriftScoreSystem>();
             var marks = car.GetComponent<SkidmarkSystem>();

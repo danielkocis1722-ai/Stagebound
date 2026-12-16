@@ -12,6 +12,11 @@ public class RaceTimer : MonoBehaviour
 
     public int PassedCheckpoints { get; private set; }
     public int TotalCheckpoints { get; private set; }
+    public bool InDriftZone => raceRunning && (PassedCheckpoints & 1) != 0;
+    public int ZoneCount => (TotalCheckpoints + 1) / 2;
+    public int ZoneNumber => (PassedCheckpoints + 1) / 2;
+    public float ZonePoints => driftScore == null ? 0f : Mathf.Max(0, driftScore.TotalDriftScore - zoneStartScore);
+    private float zoneStartScore;
     public float BestTime { get; private set; }
     public float BestRawTime { get; private set; }
     public float BestDriftScore { get; private set; }
@@ -27,8 +32,10 @@ public class RaceTimer : MonoBehaviour
 
         public readonly float? Gap;
         public readonly bool IsNewBest;
+        public readonly int Rank;
+        public readonly StageLeaderboard Board;
 
-        public RunResult(float rawTime, float score, float credit, float best, float? gap, bool isNewBest, float completedAt)
+        public RunResult(float rawTime, float score, float credit, float best, float? gap, bool isNewBest, float completedAt, int rank = 0, StageLeaderboard board = null)
         {
             RawTime = rawTime;
             DriftScore = score;
@@ -38,6 +45,8 @@ public class RaceTimer : MonoBehaviour
             Gap = gap;
             IsNewBest = isNewBest;
             CompletedAt = completedAt;
+            Rank = rank;
+            Board = board ?? new StageLeaderboard();
         }
     }
 
@@ -117,7 +126,9 @@ public class RaceTimer : MonoBehaviour
         if (!raceRunning || index != PassedCheckpoints + 1 || index > TotalCheckpoints)
             return;
         splits.Add(elapsedTime);
+        if (driftScore != null) driftScore.EndCombo();
         PassedCheckpoints++;
+        if (InDriftZone) zoneStartScore = driftScore != null ? driftScore.TotalDriftScore : 0f;
         Delta = bestSplits.Length == TotalCheckpoints ? elapsedTime - bestSplits[index - 1] : (float?)null;
     }
 
@@ -140,10 +151,12 @@ public class RaceTimer : MonoBehaviour
             bestSplits = splits.ToArray();
         }
 
-        StageRecords.RecordVehicleRun(stageDefinition, TotalCheckpoints, VehicleId(), elapsedTime, score, credit, splits.ToArray());
+        var vehicle = CurrentVehicle();
+        int rank = StageLeaderboard.Submit(key, vehicle != null ? vehicle.displayName : null, adjusted, score);
+        StageRecords.RecordVehicleRun(stageDefinition, TotalCheckpoints, vehicle != null ? vehicle.vehicleId : "", elapsedTime, score, credit, splits.ToArray());
         PlayerPrefs.SetString(key, JsonUtility.ToJson(new StageRecords.Record { hasBest = hasBest, bestAdjustedTime = BestTime, bestRawTime = BestRawTime, bestDriftScore = BestDriftScore, rawSplitsOfBestAdjusted = bestSplits }));
         PlayerPrefs.Save();
-        LastResult = new RunResult(elapsedTime, score, credit, BestTime, Delta, NewBest, Time.unscaledTime);
+        LastResult = new RunResult(elapsedTime, score, credit, BestTime, Delta, NewBest, Time.unscaledTime, rank, StageLeaderboard.Read(key));
         PauseMenu.ShowStageResults(this);
     }
 
@@ -175,6 +188,7 @@ public class RaceTimer : MonoBehaviour
             driftScore.ResetRun();
         elapsedTime = 0;
         PassedCheckpoints = 0;
+        zoneStartScore = 0f;
         raceRunning = NewBest = false;
         Delta = null;
         splits.Clear();
@@ -196,6 +210,7 @@ public class RaceTimer : MonoBehaviour
         // Delete just this route's record. HUD layout, opacity and other settings remain intact.
         PlayerPrefs.DeleteKey(BestTimeKey);
         PlayerPrefs.DeleteKey(StageRecordKey);
+        PlayerPrefs.DeleteKey(StageRecordKey + StageLeaderboard.Suffix);
         StageRecords.ResetVehicles(stageDefinition, CountCheckpoints());
         PlayerPrefs.Save();
         BestTime = BestRawTime = BestDriftScore = 0;
@@ -205,12 +220,12 @@ public class RaceTimer : MonoBehaviour
         NewBest = false;
     }
 
-    private string VehicleId()
+    private VehicleDefinition CurrentVehicle()
     {
         foreach (var rig in FindObjectsByType<VehicleRigLoader>())
             if (rig.gameObject.scene == gameObject.scene && rig.CurrentDefinition != null)
-                return rig.CurrentDefinition.vehicleId;
-        return string.Empty;
+                return rig.CurrentDefinition;
+        return null;
     }
 
     public static string FormatTime(float time)

@@ -10,6 +10,8 @@ public sealed class StageResultsPanel : MonoBehaviour
 {
     private RectTransform content;
     private TMP_Text stage, vehicle, finalTime, rawTime, driftScore, styleCredit, bestTime, badge, gap, notice;
+    private LeaderboardView leaderboard;
+    private TMP_Text place;
     private Button restart, stages, mainMenu;
     private InputSystemUIInputModule inputModule;
     private bool ownsFocus, previousDeselect;
@@ -49,15 +51,18 @@ public sealed class StageResultsPanel : MonoBehaviour
 
         StageboundMenuUI.Panel(content, "Final time accent", new Vector2(0, 1), new Vector2(40, -252), new Vector2(4, 156), StageboundMenuUI.Mint);
         Label(content, "FINAL TIME", 22, 68, 246, 720, 35, StageboundMenuUI.Mint);
-        finalTime = Label(content, "", 100, 60, 282, 800, 125, Color.white);
-        badge = Label(content, "", 28, 920, 264, 480, 45, StageboundMenuUI.Mint);
-        gap = Label(content, "", 22, 920, 320, 480, 65, StageboundMenuUI.Muted);
+        finalTime = Label(content, "", 77, 60, 282, 409, 109, Color.white);
+        leaderboard = new LeaderboardView(content, 800, 231, false);
+        place = Label(content, "", 23, 800, 603, 640, 40, StageboundMenuUI.Mint);
+        place.alignment = TextAlignmentOptions.Right;
+        badge = Label(content, "", 22, 474, 250, 300, 41, StageboundMenuUI.Mint);
+        gap = Label(content, "", 19, 474, 302, 282, 92, StageboundMenuUI.Muted);
         gap.textWrappingMode = TextWrappingModes.Normal;
 
-        rawTime = Metric("RAW TIME", 40, Color.white);
-        driftScore = Metric("DRIFT SCORE", 398, Color.white);
-        styleCredit = Metric("STYLE CREDIT", 756, StageboundMenuUI.Mint);
-        bestTime = Metric("BEST TIME", 1114, StageboundMenuUI.Mint);
+        rawTime = Metric("RAW TIME", 40, 432, Color.white);
+        driftScore = Metric("DRIFT SCORE", 399, 432, Color.white);
+        styleCredit = Metric("STYLE CREDIT", 40, 522, StageboundMenuUI.Mint);
+        bestTime = Metric("BEST TIME", 399, 522, StageboundMenuUI.Mint);
         Label(content, "RAW TIME  −  STYLE CREDIT  =  FINAL TIME", 16, 40, 618, 1400, 28, StageboundMenuUI.Muted);
 
         restart = StageboundMenuUI.Button(content, "RESTART STAGE", new Vector2(40, -700), new Vector2(448, 64), () => { if (Time.unscaledTime >= acceptInputAfter) onRestart?.Invoke(); });
@@ -75,17 +80,19 @@ public sealed class StageResultsPanel : MonoBehaviour
         Label(content, "ARROWS / D-PAD  NAVIGATE     ·     ENTER / CROSS  CONFIRM", 16, 40, 802, 1400, 28, StageboundMenuUI.Muted);
     }
 
-    private TMP_Text Metric(string title, float x, Color valueColor)
+    private TMP_Text Metric(string title, float x, float y, Color valueColor)
     {
-        var card = StageboundMenuUI.Panel(content, title, new Vector2(0, 1), new Vector2(x, -454), new Vector2(326, 140), new Color32(15, 27, 39, 255));
-        Label(card, title, 18, 22, 22, 282, 30, StageboundMenuUI.Muted);
-        return Label(card, "", 38, 22, 68, 282, 55, valueColor);
+        var card = StageboundMenuUI.Panel(content, title, new Vector2(0, 1), new Vector2(x, -y), new Vector2(344, 82), new Color32(15, 27, 39, 255));
+        Label(card, title, 15, 18, 9, 300, 24, StageboundMenuUI.Muted);
+        return Label(card, "", 30, 18, 32, 312, 44, valueColor);
     }
 
     public void Show(StageDefinition definition, string carName, RaceTimer.RunResult result)
     {
         if (result == null) throw new ArgumentNullException(nameof(result));
         DisplayedResult = result;
+        leaderboard.Show(result.Board, result.Rank);
+        place.text = result.Rank > 0 ? $"THIS RUN   /   #{result.Rank:00}" : "THIS RUN   /   OUTSIDE TOP 5";
         // A finish-frame handbrake/confirm press must not immediately restart the stage.
         acceptInputAfter = Time.unscaledTime + .2f;
         revealTime = 0; reveal.alpha = Application.isPlaying ? 0 : 1;

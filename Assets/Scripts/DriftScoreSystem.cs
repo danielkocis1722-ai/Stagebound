@@ -57,6 +57,7 @@ public class DriftScoreSystem : MonoBehaviour
     public bool showDebug;
 
     // Public runtime data
+    public float MaxCombo => maxCombo;
     public float ActiveComboScore { get; private set; }
     public float BankedDriftScore { get; private set; }
     public float TotalDriftScore => BankedDriftScore + ActiveComboScore;
@@ -88,7 +89,7 @@ public class DriftScoreSystem : MonoBehaviour
         if (dt <= 0 || Time.timeScale <= 0 || PauseMenu.IsPaused)
             return;
         CurrentAngleMultiplier = CurrentSpeedMultiplier = 0f;
-        if (raceTimer == null || !raceTimer.raceRunning)
+        if (raceTimer == null || !raceTimer.InDriftZone)
         {
             EndCombo();
             return;

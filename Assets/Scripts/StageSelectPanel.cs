@@ -18,6 +18,7 @@ public class StageSelectPanel : MonoBehaviour
     private Button start, back;
     private ScrollRect scroll;
     private StagePreview preview;
+    private LeaderboardView leaderboard;
     private InputSystemUIInputModule inputModule;
     private bool ownsFocus, previousDeselect;
 
@@ -80,7 +81,8 @@ public class StageSelectPanel : MonoBehaviour
         title = StageboundMenuUI.Text(transform, "", 48, new Vector2(40, -113), new Vector2(1480, 70), Color.white);
         description = StageboundMenuUI.Text(transform, "", 20, new Vector2(480, -585), new Vector2(1040, 60), StageboundMenuUI.Muted);
         description.textWrappingMode = TextWrappingModes.Normal;
-        records = StageboundMenuUI.Text(transform, "", 18, new Vector2(480, -690), new Vector2(1040, 130), Color.white);
+        leaderboard = new LeaderboardView(transform, 972, 690, true);
+        records = StageboundMenuUI.Text(transform, "", 17, new Vector2(480, -690), new Vector2(482, 140), Color.white);
         status = StageboundMenuUI.Text(transform, "", 17, new Vector2(480, -650), new Vector2(1040, 30), StageboundMenuUI.Mint);
         start = StageboundMenuUI.Button(transform, "START", new Vector2(40, -754), new Vector2(220, 60), Confirm);
         back = StageboundMenuUI.Button(transform, "BACK", new Vector2(275, -754), new Vector2(165, 60), Back);
@@ -126,6 +128,7 @@ public class StageSelectPanel : MonoBehaviour
             title.text = "NO MAPS CONFIGURED";
             description.text = "";
             records.text = "";
+            leaderboard.Show(new StageLeaderboard());
             status.text = "Assign a stage catalog.";
             UpdateNavigation();
             return;
@@ -135,8 +138,12 @@ public class StageSelectPanel : MonoBehaviour
         description.text = stage.TypeLabel + "  /  " + stage.description;
         var overall = StageRecords.Overall(stage, stage.checkpointCount);
         var car = StageRecords.ForVehicle(stage, stage.checkpointCount, vehicle != null ? vehicle.vehicleId : null);
-        records.text = "<color=#5BFFBF>SELECTED CAR</color>   BEST FINAL  " + Time(car.hasBest, car.bestAdjustedTime) + "     /     RAW  " + Time(car.hasBest, car.bestRawTime) + "     /     DRIFT  " + (car.hasBest ? Mathf.RoundToInt(car.bestDriftScore).ToString("N0") : "--") + "\n\n<color=#5BFFBF>ALL CARS</color>   BEST FINAL  " + Time(overall.hasBest, overall.bestAdjustedTime) + "     /     RAW  " + Time(overall.hasBest, overall.bestRawTime);
-        records.text += $"\nSTYLE CAP  -{stage.maxStyleCredit:0.0} s    /    {stage.pointsPerSecondCredit:0} pts/s";
+        leaderboard.Show(StageLeaderboard.Read(StageRecords.OverallKey(stage, stage.checkpointCount)));
+        records.text = "<color=#5BFFBF>SELECTED CAR</color>    " + Time(car.hasBest, car.bestAdjustedTime) +
+            "\nRAW   " + Time(car.hasBest, car.bestRawTime) + "     DRIFT   " + (car.hasBest ? car.bestDriftScore.ToString("N0") : "--") +
+            "\n<color=#5BFFBF>ALL CARS</color>    " + Time(overall.hasBest, overall.bestAdjustedTime) +
+            "     RAW   " + Time(overall.hasBest, overall.bestRawTime) +
+            $"\n\n{(stage.checkpointCount + 1) / 2} DRIFT ZONE{(stage.checkpointCount > 2 ? "S" : "")}    /    {stage.pointsPerSecondCredit:0} pts/s    /    {stage.maxStyleCredit:0.#} s MAX";
         preview.Show(stage);
         status.text = CanStart ? "READY  /  " + stage.checkpointCount + " CHECKPOINT" + (stage.checkpointCount == 1 ? "" : "S") + (string.IsNullOrEmpty(stage.difficultyLabel) ? "" : "  /  " + stage.difficultyLabel) : !stage.selectable ? stage.unavailableLabel : "MAP OR CAR UNAVAILABLE";
         UpdateNavigation();

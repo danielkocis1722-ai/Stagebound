@@ -62,7 +62,8 @@ public class RaceHUD : MonoBehaviour
         safe.offsetMin = safe.offsetMax = Vector2.zero;
         safeArea = safe;
         var top = Panel(safe, "Timing", new Vector2(.5f, 1), new Vector2(0, -30), new Vector2(600, 182));
-        Text(top, "STAGEBOUND  /  TIME ATTACK", 20, new Vector2(24, -16), Muted);
+        StageboundMenuUI.Panel(top, "Timing accent", Vector2.up, Vector2.zero, new Vector2(5, 182), Mint);
+        Text(top, "STAGEBOUND  /  TIME ATTACK", 18, new Vector2(24, -16), Muted);
         clock = Text(top, "00:00.000", 56, new Vector2(24, -43), Color.white);
         delta = Text(top, "SPLIT  --", 23, new Vector2(350, -65), Muted);
         best = Text(top, "BEST  --:--.---", 20, new Vector2(24, -119), Muted);
@@ -72,7 +73,7 @@ public class RaceHUD : MonoBehaviour
         right.GetComponent<Image>().color = new Color32(7, 14, 22, 0);
         cluster = right.gameObject.AddComponent<InstrumentCluster>();
         BindCluster();
-        checkpoints = InstrumentCluster.Label(top, "CHECKPOINT  0 / 0", 17, new Vector2(165, -39), new Vector2(240, 24), Mint);
+        checkpoints = InstrumentCluster.Label(top, "CHECKPOINT  0 / 0", 18, new Vector2(156, 63), new Vector2(245, 28), Mint);
         if (race.driftScore != null)
         {
             driftHUD = root.AddComponent<DriftHUD>();
@@ -114,14 +115,14 @@ public class RaceHUD : MonoBehaviour
             var definition = rigLoader != null ? rigLoader.CurrentDefinition : null;
             cluster.Configure(definition != null && definition.config != null ? definition.config.hudDisplay : null,
                 car.redlineRPM, definition != null ? definition.displayName : "STAGEBOUND");
-            cluster.Present(car.SpeedKmh, car.EngineRPM, car.CurrentGearText, car.redlineRPM, Time.unscaledDeltaTime);
+            cluster.Present(car.SpeedKmh, car.EngineRPM, car.CurrentGearText, car.redlineRPM, Time.deltaTime, car.RevCutActive);
         }
         clock.text = RaceTimer.FormatTime(race.elapsedTime);
         best.text = "BEST  " + (race.HasBest ? RaceTimer.FormatTime(race.BestTime) : "--:--.---");
         checkpoints.text = $"CHECKPOINT  {race.PassedCheckpoints} / {race.TotalCheckpoints}";
         delta.text = "SPLIT  " + (race.Delta.HasValue ? DeltaText(race.Delta) : race.LatestSplit.HasValue ? RaceTimer.FormatTime(race.LatestSplit.Value) : "--");
         delta.color = !race.Delta.HasValue ? Muted : race.Delta.Value <= 0 ? Mint : Red;
-        status.text = !race.TrackReady ? "SETUP REQUIRED: START + CHECKPOINTS" : race.raceRunning ? "STAGE IN PROGRESS" : race.LastResult != null ? "STAGE COMPLETE / RESTART TO RUN AGAIN" : "CROSS START TO BEGIN";
+        status.text = !race.TrackReady ? "SETUP REQUIRED: START + CHECKPOINTS" : race.raceRunning ? (race.InDriftZone ? "DRIFT ZONE   /   SCORING" : "TIME ATTACK") : race.LastResult != null ? "STAGE COMPLETE / RESTART TO RUN AGAIN" : "CROSS START TO BEGIN";
         UpdateResults(Time.unscaledTime);
     }
 
@@ -253,7 +254,7 @@ public class RaceHUD : MonoBehaviour
 
     private static TMP_Text Text(Transform parent, string content, float size, Vector2 position, Color color)
     {
-        var text = StageboundMenuUI.Text(parent, content, size, position, new Vector2(530 - position.x, 110), color);
+        var text = StageboundMenuUI.Text(parent, content, size, position, new Vector2(584 - position.x, 110), color);
         // Keep glyphs readable against the road even when the panel is invisible.
         text.outlineColor = new Color32(5, 10, 16, 230);
         text.outlineWidth = .12f;
