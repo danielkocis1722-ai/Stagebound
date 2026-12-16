@@ -58,6 +58,7 @@ public class VehicleConfig : ScriptableObject
         public float lowSpeedSteeringExponent;
         public float highSpeedSteeringExponent;
         public float fullSteeringCurveSpeed;
+        [Range(0f, .35f)] public float corneringResponse;
     }
 
     public Steering steering = new Steering();
@@ -392,6 +393,7 @@ public class VehicleConfig : ScriptableObject
         car.lowSpeedSteeringExponent = steering.lowSpeedSteeringExponent;
         car.highSpeedSteeringExponent = steering.highSpeedSteeringExponent;
         car.fullSteeringCurveSpeed = steering.fullSteeringCurveSpeed;
+        car.corneringResponse = steering.corneringResponse;
         car.differentialMode = differential.differentialMode;
         car.lsdStrength = differential.lsdStrength;
         car.differentialResponse = differential.differentialResponse;
@@ -541,6 +543,7 @@ public class VehicleConfig : ScriptableObject
         steering.lowSpeedSteeringExponent = car.lowSpeedSteeringExponent;
         steering.highSpeedSteeringExponent = car.highSpeedSteeringExponent;
         steering.fullSteeringCurveSpeed = car.fullSteeringCurveSpeed;
+        steering.corneringResponse = car.corneringResponse;
         differential.differentialMode = car.differentialMode;
         differential.lsdStrength = car.lsdStrength;
         differential.differentialResponse = car.differentialResponse;

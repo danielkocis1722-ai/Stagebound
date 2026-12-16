@@ -222,6 +222,10 @@ public class CarController : MonoBehaviour
     public float highSpeedSteeringExponent = 2.1f;
     [Min(1f)]
     public float fullSteeringCurveSpeed = 130f;
+    [Tooltip("Earlier lateral tire response for small steering corrections, fading out before drift.")]
+    [Range(0f, .35f)] public float corneringResponse;
+    private float roadBite;
+    private Vector4 baseLateralSlip;
 
     // CAR PHYSICS
     [Header("Car Physics")]
@@ -328,6 +332,8 @@ public class CarController : MonoBehaviour
         // Zapamätáme si normálny rear sideways grip
         rearLeftNormalStiffness = backLeft.sidewaysFriction.stiffness;
         rearRightNormalStiffness = backRight.sidewaysFriction.stiffness;
+        baseLateralSlip = new Vector4(frontLeft.sidewaysFriction.extremumSlip, frontRight.sidewaysFriction.extremumSlip,
+            backLeft.sidewaysFriction.extremumSlip, backRight.sidewaysFriction.extremumSlip);
         runtimeInitialized = true;
         // Stabilnejší WheelCollider simulation
         if (frontLeft != null)
@@ -421,6 +427,7 @@ public class CarController : MonoBehaviour
             if (wheel != null) wheel.motorTorque = wheel.brakeTorque = wheel.steerAngle = 0f;
         if (runtimeInitialized)
         {
+            SetRoadBite(0f);
             var left = backLeft.sidewaysFriction;
             left.stiffness = rearLeftNormalStiffness;
             backLeft.sidewaysFriction = left;
@@ -466,6 +473,7 @@ public class CarController : MonoBehaviour
             padActivity = (steerMoved && Mathf.Abs(axes.x) >= .12f) ||
                 (throttleMoved && axes.y >= .08f) || (brakeMoved && axes.z >= .08f) ||
                 pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
+                pad.buttonEast.wasPressedThisFrame ||
                 pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame;
             if (steerMoved) padActivityAnchor.x = axes.x;
             if (throttleMoved) padActivityAnchor.y = axes.y;
@@ -505,13 +513,13 @@ public class CarController : MonoBehaviour
         {
             currentKeyboardSteering = currentKeyboardThrottle = 0f;
             float steer = gamepad.leftStick.x.ReadValue();
-            SteeringInput = ApplySteeringCurve(steer);
             // R2 = throttle
             ThrottleInput = gamepad.rightTrigger.ReadValue();
             // L2 = brake
             BrakeInput = gamepad.leftTrigger.ReadValue();
             // X / Cross = handbrake
             HandbrakeInput = gamepad.buttonSouth.isPressed ? 1f : 0f;
+            SteeringInput = ApplySteeringCurve(steer);
             return;
         }
 
@@ -552,7 +560,11 @@ public class CarController : MonoBehaviour
         float speedBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(SpeedKmh / Mathf.Max(1f, fullSteeringCurveSpeed)));
         float exponent = Mathf.Lerp(lowSpeedSteeringExponent, highSpeedSteeringExponent, speedBlend);
         float curvedInput = Mathf.Pow(normalizedInput, exponent);
-        return Mathf.Sign(input) * curvedInput;
+        // The pad axis already has a hardware dead zone. A little linear
+        // response near centre avoids a dead spot followed by a sudden turn.
+        float precision = normalizedInput * (.14f + .43f * normalizedInput);
+        float blend = RoadWeight() * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.37f, .55f, normalizedInput)));
+        return Mathf.Sign(input) * Mathf.Lerp(curvedInput, precision, blend);
     }
 
     // GEARS
@@ -578,6 +590,12 @@ public class CarController : MonoBehaviour
         // CONTROLLER
         if (gamepad != null)
         {
+            // Circle skips the sequential gears during a backwards roll.
+            if (gamepad.buttonEast.wasPressedThisFrame)
+            {
+                ToggleReverse();
+                return;
+            }
             // R1 = shift up
             if (gamepad.rightShoulder.wasPressedThisFrame)
             {
@@ -606,6 +624,13 @@ public class CarController : MonoBehaviour
         {
             ShiftDown();
         }
+    }
+
+    private void ToggleReverse()
+    {
+        if (currentGear != -1 && SignedLongitudinalSpeedKmh > 3f) return;
+        currentGear = currentGear == -1 ? 1 : -1;
+        shiftTimer = shiftDuration;
     }
 
     private void ShiftUp()
@@ -867,6 +892,9 @@ public class CarController : MonoBehaviour
             float steeringLimit = Mathf.Lerp(maxSteerAngle, highSpeedMaxSteerAngle, lockBlend);
             float targetSteerAngle = SteeringInput * steeringLimit;
             float rate = Mathf.Abs(SteeringInput) > 0.01f && SteeringInput * currentSteerAngle >= 0f ? steeringSpeed : steeringReturnSpeed;
+            // Allow quick lock for a reversing J-turn without speeding up forward countersteer.
+            if (currentGear == -1 && ActiveDrivingSource == DrivingSource.Gamepad)
+                rate = Mathf.Lerp(rate, Mathf.Max(rate, 220f), Mathf.InverseLerp(12f, 32f, -SignedLongitudinalSpeedKmh));
             // Opposite input crosses center at the configured return rate.
             currentSteerAngle = Mathf.MoveTowards(currentSteerAngle, targetSteerAngle, rate * Time.fixedDeltaTime);
         }
@@ -904,6 +932,7 @@ public class CarController : MonoBehaviour
         // HANDBRAKE REAR GRIP
         UpdateSlipAngle();
         UpdateDriftGripState();
+        UpdateRoadBite();
         float targetGripMultiplier = Mathf.Lerp(1f, handbrakeRearGrip, HandbrakeInput);
         float gripChangeSpeed = targetGripMultiplier < currentHandbrakeGripMultiplier ? handbrakeGripDropSpeed : handbrakeGripRecoverySpeed;
         currentHandbrakeGripMultiplier = Mathf.MoveTowards(currentHandbrakeGripMultiplier, targetGripMultiplier, gripChangeSpeed * Time.fixedDeltaTime);
@@ -945,6 +974,45 @@ public class CarController : MonoBehaviour
         RearRightGripMultiplier = rightRecoveredGrip;
         SetSidewaysStiffness(backLeft, rearLeftNormalStiffness * RearLeftGripMultiplier);
         SetSidewaysStiffness(backRight, rearRightNormalStiffness * RearRightGripMultiplier);
+    }
+
+    private float RoadWeight()
+    {
+        if (currentGear <= 0 || HandbrakeInput > .05f || DriftGripHeld) return 0f;
+        float speed = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(40f, 90f, SpeedKmh));
+        float slide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(4f, 10f, Mathf.Abs(VehicleSlipAngle)));
+        // Preserve the rack through a fast left/right transition even when
+        // the slip angle briefly crosses zero between two slides.
+        float rotation = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20f, 40f, Mathf.Abs(YawRate)));
+        return speed * (1f - slide) * (1f - rotation);
+    }
+
+    private void UpdateRoadBite()
+    {
+        if (!runtimeInitialized || (corneringResponse <= 0f && roadBite == 0f)) return;
+        float turn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.10f, .26f, Mathf.Abs(SteeringInput)));
+        float target = corneringResponse * RoadWeight() * (1f - turn);
+        float step = (target < roadBite ? 3f : 1f) * Time.fixedDeltaTime;
+        SetRoadBite(Mathf.MoveTowards(roadBite, target, step));
+    }
+
+    private void SetRoadBite(float amount)
+    {
+        if (amount == roadBite) return;
+        roadBite = amount;
+        // Move the peak earlier without changing peak force, the sliding
+        // plateau or the stiffness owned by drift and handbrake recovery.
+        SetLateralPeak(frontLeft, baseLateralSlip.x * (1f - .75f * amount));
+        SetLateralPeak(frontRight, baseLateralSlip.y * (1f - .75f * amount));
+        SetLateralPeak(backLeft, baseLateralSlip.z * (1f - amount));
+        SetLateralPeak(backRight, baseLateralSlip.w * (1f - amount));
+    }
+
+    private static void SetLateralPeak(WheelCollider wheel, float slip)
+    {
+        var curve = wheel.sidewaysFriction;
+        curve.extremumSlip = slip;
+        wheel.sidewaysFriction = curve;
     }
 
     private void UpdateSlipAngle()

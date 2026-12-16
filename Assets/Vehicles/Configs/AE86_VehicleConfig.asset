@@ -137,6 +137,7 @@ MonoBehaviour:
     lowSpeedSteeringExponent: 1.4
     highSpeedSteeringExponent: 2.1
     fullSteeringCurveSpeed: 130
+    corneringResponse: 0.13
   differential:
     differentialMode: 1
     lsdStrength: 0.6

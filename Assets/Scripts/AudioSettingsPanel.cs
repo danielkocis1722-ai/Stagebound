@@ -115,6 +115,8 @@ public class AudioSettingsPanel : MonoBehaviour
             var value = Text(body, rows[i, 3], 820, y, 240);
             if (i >= 4) bindingLabels.Add((WheelSettings.Binding)(i + 3), value);
         }
+        Text(body, "Quick R / 1", 0, 531, 220);
+        Text(body, "B / Circle", 485, 531, 310);
         Text(body, "Keyboard and gamepad bindings are fixed. Edit G29 buttons in WHEEL.", 0, 565, 1060, 18);
     }
 
