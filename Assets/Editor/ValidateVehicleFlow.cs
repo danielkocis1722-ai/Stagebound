@@ -604,7 +604,7 @@ public static class ValidateVehicleFlow
         var menu = Find<MainMenu>();
         var catalog = menu.vehicleCatalog;
         var availableStages = menu.stageCatalog.stages.Where(s => s != null && s.IsPlayable).ToArray();
-        Check(availableStages.Length == 4, "All four real stages are available");
+        Check(availableStages.Length == 5, "Four stages and the reverse circuit are available");
         Check(availableStages.Select(s => s.stageId).Distinct().Count() == availableStages.Length, "Unique stable stage IDs");
         Check(availableStages.Select(s => StageRecords.OverallKey(s, s.checkpointCount)).Distinct().Count() == availableStages.Length, "Separate overall stage record keys");
         Check(availableStages.Select(s => StageRecords.VehicleKey(s, s.checkpointCount, "ae86")).Distinct().Count() == availableStages.Length, "Separate per-car stage record keys");

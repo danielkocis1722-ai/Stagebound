@@ -16,9 +16,7 @@ MonoBehaviour:
   displayName: Nissan Skyline R32
   manufacturer: Nissan
   drivetrainLabel: RWD (DRIFT SETUP)
-  description: 'Heavy, planted drift setup.
-
-    Stable at speed with sustained momentum.'
+  description: A planted rear-drive setup. Set the angle early and use its weight to carry a drift through wide sweepers.
   selectable: 1
   unavailableLabel: COMING SOON / DEVELOPMENT
   config: {fileID: 11400000, guid: 47f9c435941c68548be2b3edff86f001, type: 2}

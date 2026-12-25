@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb50455aa79f4f299e56cc18a770f255, type: 3}
+  m_Name: DriftTracksReverse
+  m_EditorClassIdentifier: Assembly-CSharp::StageDefinition
+  stageType: 0
+  reverseCircuit: 1
+  stageId: drift-tracks-reverse
+  stageName: Drift Tracks Reverse
+  scenePath: Assets/Scenes/DriftTracks.unity
+  description: Run the dock circuit backwards. Link the infield hairpins before the long sprint home.
+  previewImage: {fileID: 0}
+  difficultyLabel: REVERSE CIRCUIT
+  selectable: 1
+  unavailableLabel: ROAD VALIDATION IN PROGRESS
+  checkpointCount: 6
+  recordVersion: 3
+  importLegacySceneBest: 0
+  pointsPerSecondCredit: 2000
+  maxStyleCredit: 8

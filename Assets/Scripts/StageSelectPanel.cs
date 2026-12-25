@@ -72,7 +72,7 @@ public class StageSelectPanel : MonoBehaviour
                 var nav = button.gameObject.AddComponent<StageSelectNavigation>();
                 nav.panel = this;
                 nav.stageIndex = i;
-                StageboundMenuUI.Text(button.transform, stage != null && stage.IsPlayable ? "TIME ATTACK + STYLE" : stage?.unavailableLabel ?? "UNAVAILABLE", 14, new Vector2(22, -51), new Vector2(360, 27), StageboundMenuUI.Muted);
+                StageboundMenuUI.Text(button.transform, stage != null && stage.IsPlayable ? $"{stage.TypeLabel}    /    {stage.checkpointCount:00} CP" : stage?.unavailableLabel ?? "UNAVAILABLE", 14, new Vector2(22, -51), new Vector2(360, 27), StageboundMenuUI.Muted);
             }
 
         StageboundMenuUI.Panel(transform, "Header rule", new Vector2(0, 1), new Vector2(40, -64), new Vector2(1480, 1), new Color32(91, 255, 191, 75));
@@ -140,7 +140,7 @@ public class StageSelectPanel : MonoBehaviour
         var car = StageRecords.ForVehicle(stage, stage.checkpointCount, vehicle != null ? vehicle.vehicleId : null);
         leaderboard.Show(StageLeaderboard.Read(StageRecords.OverallKey(stage, stage.checkpointCount)));
         records.text = "<color=#5BFFBF>SELECTED CAR</color>    " + Time(car.hasBest, car.bestAdjustedTime) +
-            "\nRAW   " + Time(car.hasBest, car.bestRawTime) + "     DRIFT   " + (car.hasBest ? car.bestDriftScore.ToString("N0") : "--") +
+            "\nRAW   " + Time(car.hasBest, car.bestRawTime) + "     DRIFT   " + (car.hasBest || car.bestDriftScore > 0 ? car.bestDriftScore.ToString("N0") : "--") +
             "\n<color=#5BFFBF>ALL CARS</color>    " + Time(overall.hasBest, overall.bestAdjustedTime) +
             "     RAW   " + Time(overall.hasBest, overall.bestRawTime) +
             $"\n\n{(stage.checkpointCount + 1) / 2} DRIFT ZONE{(stage.checkpointCount > 2 ? "S" : "")}    /    {stage.pointsPerSecondCredit:0} pts/s    /    {stage.maxStyleCredit:0.#} s MAX";

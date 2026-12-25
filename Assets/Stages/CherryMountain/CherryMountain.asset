@@ -16,7 +16,7 @@ MonoBehaviour:
   stageId: cherry-mountain
   stageName: Cherry Mountain
   scenePath: Assets/Scenes/CherryMountain.unity
-  description: A full mountain descent with steep sections, a long straight and linked bends. Work-in-progress scenery.
+  description: Drop through nine gates on the mountain descent. Brake early for the linked bends after the long straight.
   previewImage: {fileID: 0}
   difficultyLabel: MOUNTAIN DESCENT
   selectable: 1

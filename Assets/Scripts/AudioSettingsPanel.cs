@@ -180,7 +180,7 @@ public class AudioSettingsPanel : MonoBehaviour
 
     private void BuildAudio()
     {
-        string[] titles = { "MASTER VOLUME", "MUSIC / COMING LATER", "SFX VOLUME" };
+        string[] titles = { "MASTER VOLUME", "MENU MUSIC", "SFX VOLUME" };
         float[] values = { StageboundAudioSettings.Master, StageboundAudioSettings.Music, StageboundAudioSettings.Sfx };
         Action<float>[] setters = { StageboundAudioSettings.SetMaster, StageboundAudioSettings.SetMusic, StageboundAudioSettings.SetSfx };
         for (int i = 0; i < 3; i++)
@@ -188,8 +188,7 @@ public class AudioSettingsPanel : MonoBehaviour
             int n = i;
             Text(body, titles[i], 0, 45 + i * 160, 800, 23);
             var number = Text(body, values[i].ToString("P0"), 940, 45 + i * 160, 120);
-            var slider = Slider(body, 0, 100 + i * 160, 1055, values[i], v => { setters[n](v); number.text = v.ToString("P0"); });
-            slider.interactable = i != 1;
+            Slider(body, 0, 100 + i * 160, 1055, values[i], v => { setters[n](v); number.text = v.ToString("P0"); });
         }
     }
 

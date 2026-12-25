@@ -6,6 +6,7 @@ public class StageDefinition : ScriptableObject
 {
     public enum StageType { Circuit, PointToPoint }
     public StageType stageType;
+    public bool reverseCircuit;
     public string TypeLabel => stageType == StageType.PointToPoint ? "POINT TO POINT" : "CIRCUIT";
     [Tooltip("Stable record identity. Use a new ID for a different route.")]
     public string stageId = "new-stage";

@@ -16,9 +16,7 @@ MonoBehaviour:
   displayName: Mazda RX-7 FD
   manufacturer: Mazda
   drivetrainLabel: RWD
-  description: 'Responsive rotary coupe.
-
-    Power-oversteer and long drifts.'
+  description: A quick rotary coupe with a sharp turn-in. Feed in the throttle to hold a long slide through linked corners.
   selectable: 1
   unavailableLabel: COMING SOON / DEVELOPMENT
   config: {fileID: 11400000, guid: 00815ef4882d3984797d92db8cd51524, type: 2}

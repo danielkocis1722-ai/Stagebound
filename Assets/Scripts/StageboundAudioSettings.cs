@@ -1,8 +1,7 @@
 using UnityEngine;
 using UnityEngine.Audio;
 
-// All current prototype audio is SFX. Without a mixer, apply master*SFX globally;
-// music is explicitly a placeholder. A future mixer can route the three buses.
+// The menu music source bypasses listener volume and applies Master * Music directly.
 public static class StageboundAudioSettings
 {
     private const string Prefix = "Stagebound.Audio.";

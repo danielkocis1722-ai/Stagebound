@@ -43,6 +43,9 @@ public static class StageRecords
         try
         {
             var record = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(key, "{}"));
+            // A standalone drift PB survives even if no valid lap time is available.
+            if (record != null && record.version == 2 && !record.hasBest && Finite(record.bestDriftScore) && record.bestDriftScore > 0)
+                return new Record { bestDriftScore = record.bestDriftScore };
             if (record != null && record.version == 2 && record.hasBest && Finite(record.bestAdjustedTime) && record.bestAdjustedTime >= 0 && Finite(record.bestRawTime) && record.bestRawTime > 0 && record.rawSplitsOfBestAdjusted != null && record.rawSplitsOfBestAdjusted.Length == count)
             {
                 record.bestDriftScore = Finite(record.bestDriftScore) ? Mathf.Max(0, record.bestDriftScore) : 0;

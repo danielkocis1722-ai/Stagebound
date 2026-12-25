@@ -93,6 +93,8 @@ public sealed class StageResultsPanel : MonoBehaviour
     {
         if (result == null) throw new ArgumentNullException(nameof(result));
         DisplayedResult = result;
+        // TMP needs an active hierarchy before the last zone builds its outline material.
+        gameObject.SetActive(true);
         // An odd last checkpoint leaves the final drift zone open until finish.
         bool endsInZone = race != null && (race.PassedCheckpoints & 1) != 0 && race.driftScore != null;
         if (endsInZone && finalZoneRoot == null)
@@ -121,7 +123,6 @@ public sealed class StageResultsPanel : MonoBehaviour
             result.Gap.Value < 0 ? Mathf.Abs(result.Gap.Value).ToString("0.000") + " s faster than your previous best." :
             result.Gap.Value == 0 ? "Matched your best time." : result.Gap.Value.ToString("0.000") + " s off your best time.";
         notice.text = "";
-        gameObject.SetActive(true);
         inputModule = EventSystem.current != null ? EventSystem.current.GetComponent<InputSystemUIInputModule>() : null;
         if (inputModule != null && !ownsFocus)
         {

@@ -49,6 +49,7 @@ public static class StagePreviewBaker
                 view.nearClipPlane = .3f;
                 Vector3 origin = start != null ? start.position : Vector3.zero;
                 Vector3 forward = start != null ? Vector3.ProjectOnPlane(start.forward, Vector3.up).normalized : Vector3.forward;
+                if (stage.reverseCircuit) forward = -forward;
                 Vector3 right = Vector3.Cross(Vector3.up, forward);
                 obj.transform.position = origin - forward * 22 + right * 24 + Vector3.up * 24;
                 obj.transform.LookAt(origin + forward * 40 + Vector3.up * 2);

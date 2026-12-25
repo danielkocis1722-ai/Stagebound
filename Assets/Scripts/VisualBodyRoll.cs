@@ -103,7 +103,11 @@ public class VisualBodyRoll : MonoBehaviour
 
         pivot = new GameObject("Sprung visual body").transform;
         pivot.SetParent(visualModel, false);
-        pivot.SetPositionAndRotation(GetComponent<Rigidbody>().worldCenterOfMass, transform.rotation);
+        // After a grid teleport the interpolated Transform can still be at the old
+        // grid while worldCenterOfMass is already at the new one. Use one pose for
+        // the pivot and its parent. Rigidbody.centerOfMass is in unscaled metres.
+        var body = GetComponent<Rigidbody>();
+        pivot.SetPositionAndRotation(transform.position + transform.rotation * body.centerOfMass, transform.rotation);
         restRotation = pivot.localRotation;
         foreach (var renderer in renderers)
         {

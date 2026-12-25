@@ -16,11 +16,7 @@ MonoBehaviour:
   displayName: Toyota AE86
   manufacturer: Toyota
   drivetrainLabel: RWD
-  description: 'Lightweight
-
-    Responsive
-
-    Drift-focused'
+  description: The lightest car in the garage. Carry speed into the turn and use quick weight transfers to start a slide.
   selectable: 1
   unavailableLabel: COMING SOON / DEVELOPMENT
   config: {fileID: 11400000, guid: c6f3041582a1b754887db8f222c84896, type: 2}

@@ -2,9 +2,49 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+[DefaultExecutionOrder(-200)]
 public class RaceTimer : MonoBehaviour
 {
     public StageDefinition stageDefinition;
+    public static StageDefinition PendingStage { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ClearSelection() => PendingStage = null;
+
+    // Apply the selected route once, before the car reads its starting pose.
+    void Awake()
+    {
+        var route = PendingStage;
+        if (route == null || route.scenePath != gameObject.scene.path) return;
+        PendingStage = null;
+        if (!route.reverseCircuit || route.stageType != StageDefinition.StageType.Circuit) return;
+        stageDefinition = route;
+        var turn = Quaternion.Euler(0, 180, 0);
+        Transform line = null;
+        foreach (var gate in FindObjectsByType<RaceTrigger>())
+        {
+            if (gate.gameObject.scene != gameObject.scene || (gate.raceTimer != null && gate.raceTimer != this)) continue;
+            if (gate.triggerType == RaceTrigger.TriggerType.Checkpoint1)
+                gate.checkpointIndex = route.checkpointCount + 1 - gate.checkpointIndex;
+            else if (gate.triggerType == RaceTrigger.TriggerType.StartFinish)
+                line = gate.transform;
+            gate.transform.rotation *= turn;
+            if (gate.respawnPoint != null && !gate.respawnPoint.IsChildOf(gate.transform))
+                gate.respawnPoint.rotation *= turn;
+        }
+        foreach (var spawn in FindObjectsByType<RespawnManager>())
+        {
+            var start = spawn.startPoint;
+            if (spawn.gameObject.scene != gameObject.scene || !start || (line && start.IsChildOf(line))) continue;
+            // Keep the original run-up distance on the other side of the finish line.
+            if (line)
+            {
+                var heading = Vector3.ProjectOnPlane(line.forward, Vector3.up).normalized;
+                start.position += 2f * Vector3.Dot(line.position - start.position, heading) * heading;
+            }
+            start.rotation *= turn;
+        }
+    }
     public DriftScoreSystem driftScore;
     public float elapsedTime;
     public bool raceRunning;
@@ -78,6 +118,7 @@ public class RaceTimer : MonoBehaviour
             if (trigger.raceTimer != null && trigger.raceTimer != this)
                 continue;
             trigger.raceTimer = this;
+            if (Application.isPlaying) CheckpointGate.Attach(trigger);
             if (trigger.triggerType == RaceTrigger.TriggerType.Checkpoint1)
                 checkpoints.Add(trigger.checkpointIndex);
             else

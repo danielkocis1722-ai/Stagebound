@@ -18,7 +18,7 @@ MonoBehaviour:
   scenePath: Assets/Scenes/SampleScene.unity
   description: South Loop time attack. Chase a clean line and earn style credit.
   previewImage: {fileID: 0}
-  difficultyLabel:
+  difficultyLabel: SHORT CIRCUIT
   selectable: 1
   unavailableLabel: MAP UNAVAILABLE
   checkpointCount: 1
