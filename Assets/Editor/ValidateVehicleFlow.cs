@@ -300,9 +300,11 @@ public static class ValidateVehicleFlow
         bool gravity = body.useGravity;
         GamepadState(default);
         Keys();
+        var pause = car.GetComponent<PauseMenu>();
+        pause.RestartStage();
+        car.GetComponent<RaceFlowPresentation>().Cancel();
         car.enabled = false;
         body.useGravity = false;
-        respawn.RestartStage();
         for (int i = 0; i < 8; i++)
             yield return null;
         var triggers = UnityEngine.Object.FindObjectsByType<RaceTrigger>();
@@ -351,11 +353,22 @@ public static class ValidateVehicleFlow
         crossing = CrossTrigger(car, finish);
         while (crossing.MoveNext())
             yield return crossing.Current;
-        Check(timer.LastResult != null && timer.raceRunning != pointToPoint && timer.PassedCheckpoints == (pointToPoint ? checkpoints.Length : 0), "Physical finish follows stage type: " + stageId);
+        for (int lap = 2; lap <= timer.TotalLaps; lap++)
+        {
+            Check(timer.raceRunning && timer.CurrentLap == lap && timer.PassedCheckpoints == 0 && timer.LastResult == null, "Next lap " + lap);
+            foreach (var gate in checkpoints)
+            {
+                crossing = CrossTrigger(car, gate);
+                while (crossing.MoveNext()) yield return crossing.Current;
+            }
+            crossing = CrossTrigger(car, finish);
+            while (crossing.MoveNext()) yield return crossing.Current;
+        }
+        Check(timer.LastResult != null && !timer.raceRunning && timer.PassedCheckpoints == checkpoints.Length, "Final crossing ends stage: " + stageId);
         Check(StageRecords.ForVehicle(timer.stageDefinition, timer.TotalCheckpoints, vehicleId).hasBest, "Finish saves isolated per-stage/per-car record");
+        pause.RestartStage();
         body.useGravity = gravity;
         car.enabled = enabled;
-        respawn.RestartStage();
         yield return null;
     }
 
@@ -604,7 +617,7 @@ public static class ValidateVehicleFlow
         var menu = Find<MainMenu>();
         var catalog = menu.vehicleCatalog;
         var availableStages = menu.stageCatalog.stages.Where(s => s != null && s.IsPlayable).ToArray();
-        Check(availableStages.Length == 5, "Four stages and the reverse circuit are available");
+        Check(availableStages.Length == 3, "South Loop and both drift directions are available");
         Check(availableStages.Select(s => s.stageId).Distinct().Count() == availableStages.Length, "Unique stable stage IDs");
         Check(availableStages.Select(s => StageRecords.OverallKey(s, s.checkpointCount)).Distinct().Count() == availableStages.Length, "Separate overall stage record keys");
         Check(availableStages.Select(s => StageRecords.VehicleKey(s, s.checkpointCount, "ae86")).Distinct().Count() == availableStages.Length, "Separate per-car stage record keys");
@@ -864,10 +877,14 @@ public static class ValidateVehicleFlow
             Check(scoring.TotalDriftScore > 0 && scoring.StyleCredit > 0, "DriftScore earns Style Credit: " + definition.vehicleId);
             Check(sawSmoke && sawScreech && Field<int>(marks, "nextSegment") > 0, "Live slip drives smoke, screech gain and skidmarks: " + definition.vehicleId);
             GamepadState(default);
-            timer.elapsedTime = 30;
-            for (int cp = 1; cp <= timer.TotalCheckpoints; cp++)
-                timer.PassCheckpoint(cp);
-            Check(timer.CrossStartFinish() && timer.LastResult != null && timer.raceRunning == (stage.stageType == StageDefinition.StageType.Circuit), "Finish follows configured circuit / point-to-point flow");
+            for (int lap = 1; lap <= timer.TotalLaps; lap++)
+            {
+                timer.elapsedTime = 30 * lap;
+                for (int cp = 1; cp <= timer.TotalCheckpoints; cp++)
+                    timer.PassCheckpoint(cp);
+                Check(timer.CrossStartFinish() && timer.raceRunning == (lap < timer.TotalLaps), "Lap progress " + lap);
+            }
+            Check(timer.LastResult != null, "Final lap produces results");
             Check(Mathf.Abs(timer.StyleCreditFor(16000) - 8) < .001f, "Style Credit uses existing eight-second cap");
             var triggerChecks = CheckPhysicalTriggers(car, timer, respawn, stage.stageId, definition.vehicleId);
             while (triggerChecks.MoveNext())

@@ -16,13 +16,14 @@ MonoBehaviour:
   stageId: south-loop
   stageName: South Loop
   scenePath: Assets/Scenes/SampleScene.unity
-  description: South Loop time attack. Chase a clean line and earn style credit.
+  description: Pass the drift gate on each lap. Bank your points at the line and keep the clock running for three laps.
   previewImage: {fileID: 0}
   difficultyLabel: SHORT CIRCUIT
   selectable: 1
   unavailableLabel: MAP UNAVAILABLE
   checkpointCount: 1
-  recordVersion: 2
+  laps: 3
+  recordVersion: 3
   importLegacySceneBest: 0
   pointsPerSecondCredit: 2000
   maxStyleCredit: 8

@@ -45,7 +45,7 @@ public class DriftScoreSystem : MonoBehaviour
     [SerializeField]
     private float maximumYawRate = 150f;
 
-    [Header("Repeated-area farming protection (per run)")]
+    [Header("Repeated-area farming protection (per lap)")]
     [Min(5f)]
     [SerializeField]
     private float scoringCellSize = 9.124087f;
@@ -185,9 +185,14 @@ public class DriftScoreSystem : MonoBehaviour
 
     public void ResetRun()
     {
-        EndCombo();
+        BeginLap();
         BankedDriftScore = LastBankedScore = 0f;
         LastBankedAt = float.NegativeInfinity;
+    }
+
+    public void BeginLap()
+    {
+        EndCombo();
         CurrentAngleMultiplier = CurrentSpeedMultiplier = 0f;
         AreaBudgetExhausted = false;
         areaSeconds.Clear();

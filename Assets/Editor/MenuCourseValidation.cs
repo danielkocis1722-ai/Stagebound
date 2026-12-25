@@ -99,7 +99,7 @@ public static class MenuCourseValidation
         var catalog = menu.stageCatalog;
         Debug.Log($"VERIFY menu {source.clip.length} seconds playing={source.isPlaying} volume={source.volume}");
         var stages = catalog.stages.Where(s=>s.IsPlayable).ToArray();
-        if (stages.Length != 5) throw new Exception("Route count");
+        if (!stages.Select(s=>s.stageId).SequenceEqual(new[]{"south-loop","drift-tracks","drift-tracks-reverse"})) throw new Exception("Route count");
         Vector3 regular = Vector3.zero;
         foreach(var stage in stages)
         {
@@ -171,7 +171,32 @@ public static class MenuCourseValidation
             if (!finish.transform.Find("Course markers/Next gate").gameObject.activeInHierarchy)
                 throw new Exception("Missing finish " + stage.name);
             if (stage.reverseCircuit) Capture(camera,stage.stageId+"-Finish");
-            if ((race.PassedCheckpoints & 1) != 0)
+            if (stage.stageId == "south-loop")
+            {
+                if (race.TotalLaps != 3 || !race.InDriftZone) throw new Exception("South Loop format");
+                for (int lap = 2; lap <= 3; lap++)
+                {
+                    race.elapsedTime = 30f * (lap - 1);
+                    if (!race.CrossStartFinish() || !race.raceRunning || race.LastResult != null ||
+                        race.CurrentLap != lap || race.InDriftZone || race.PassedCheckpoints != 0)
+                        throw new Exception("Lap boundary " + lap);
+                    if (race.CrossStartFinish()) throw new Exception("Skipped checkpoint " + lap);
+                    race.PassCheckpoint(1);
+                    if (!race.InDriftZone || race.ZoneNumber != lap) throw new Exception("Drift entry " + lap);
+                }
+                // Validate only the isolated temporary route, never a user record.
+                if (race.stageDefinition != testStage || testStage == stage ||
+                    race.StageRecordKey == StageRecords.OverallKey(stage, stage.checkpointCount))
+                    throw new Exception("Stage isolation");
+                race.elapsedTime = 90f;
+                if (!race.CrossStartFinish() || race.raceRunning || race.LastResult == null ||
+                    StageRecords.Overall(testStage, stage.checkpointCount).rawSplitsOfBestAdjusted.Length != 5)
+                    throw new Exception("Final result");
+                PlayerPrefs.DeleteKey(race.StageRecordKey);
+                PlayerPrefs.DeleteKey(race.StageRecordKey + StageLeaderboard.Suffix);
+                Object.FindAnyObjectByType<PauseMenu>().RestartStage();
+            }
+            else if ((race.PassedCheckpoints & 1) != 0)
             {
                 var panel = StageResultsPanel.Create(Object.FindAnyObjectByType<Canvas>().transform, () => {}, () => {}, () => {});
                 panel.Show(testStage, "Validation", new RaceTimer.RunResult(30, 0, 0, 30, null, true, 0), race);
@@ -185,7 +210,7 @@ public static class MenuCourseValidation
             if (score.hasBest || score.bestDriftScore != 1234) throw new Exception("Standalone drift score");
             StageRecords.ResetVehicles(testStage, stage.checkpointCount);
             driver.RestartStage();
-            if(race.PassedCheckpoints!=0) throw new Exception("Restart");
+            if(race.PassedCheckpoints!=0 || race.CurrentLap!=1) throw new Exception("Restart");
         }
         foreach (var shaderName in new[] { "CourseMarker", "ShowroomFloor", "GarageRoom" })
         {

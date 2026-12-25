@@ -7,7 +7,12 @@ public class StageDefinition : ScriptableObject
     public enum StageType { Circuit, PointToPoint }
     public StageType stageType;
     public bool reverseCircuit;
-    public string TypeLabel => stageType == StageType.PointToPoint ? "POINT TO POINT" : "CIRCUIT";
+    [Min(1)] public int laps = 1;
+    public int LapCount => stageType == StageType.Circuit ? Mathf.Max(1, laps) : 1;
+    // Timed splits include intermediate lap lines. The final line is the run result.
+    public int SplitCount(int gatesPerLap) => gatesPerLap * LapCount + LapCount - 1;
+    public int DriftZones => ((checkpointCount + 1) / 2) * LapCount;
+    public string TypeLabel => stageType == StageType.PointToPoint ? "POINT TO POINT" : LapCount > 1 ? $"CIRCUIT  /  {LapCount} LAPS" : "CIRCUIT";
     [Tooltip("Stable record identity. Use a new ID for a different route.")]
     public string stageId = "new-stage";
     public string stageName = "New Stage";

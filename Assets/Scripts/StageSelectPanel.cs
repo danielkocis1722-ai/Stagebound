@@ -143,9 +143,9 @@ public class StageSelectPanel : MonoBehaviour
             "\nRAW   " + Time(car.hasBest, car.bestRawTime) + "     DRIFT   " + (car.hasBest || car.bestDriftScore > 0 ? car.bestDriftScore.ToString("N0") : "--") +
             "\n<color=#5BFFBF>ALL CARS</color>    " + Time(overall.hasBest, overall.bestAdjustedTime) +
             "     RAW   " + Time(overall.hasBest, overall.bestRawTime) +
-            $"\n\n{(stage.checkpointCount + 1) / 2} DRIFT ZONE{(stage.checkpointCount > 2 ? "S" : "")}    /    {stage.pointsPerSecondCredit:0} pts/s    /    {stage.maxStyleCredit:0.#} s MAX";
+            $"\n\n{stage.DriftZones} DRIFT ZONE{(stage.DriftZones > 1 ? "S" : "")}    /    {stage.pointsPerSecondCredit:0} pts/s    /    {stage.maxStyleCredit:0.#} s MAX";
         preview.Show(stage);
-        status.text = CanStart ? "READY  /  " + stage.checkpointCount + " CHECKPOINT" + (stage.checkpointCount == 1 ? "" : "S") + (string.IsNullOrEmpty(stage.difficultyLabel) ? "" : "  /  " + stage.difficultyLabel) : !stage.selectable ? stage.unavailableLabel : "MAP OR CAR UNAVAILABLE";
+        status.text = CanStart ? "READY  /  " + stage.checkpointCount + " CHECKPOINT" + (stage.checkpointCount == 1 ? "" : "S") + (stage.LapCount > 1 ? " PER LAP" : "") + (string.IsNullOrEmpty(stage.difficultyLabel) ? "" : "  /  " + stage.difficultyLabel) : !stage.selectable ? stage.unavailableLabel : "MAP OR CAR UNAVAILABLE";
         UpdateNavigation();
         float height = scroll.viewport.rect.height;
         scroll.content.anchoredPosition = new Vector2(0, Mathf.Clamp(index * 104 - height * .35f, 0, Mathf.Max(0, scroll.content.sizeDelta.y - height)));

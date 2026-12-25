@@ -119,7 +119,7 @@ public sealed class CheckpointGate : MonoBehaviour
         edges.enabled = visible;
         bool show = visible && next && race.raceRunning && distance > 5f;
         if (show != sign.gameObject.activeSelf) sign.gameObject.SetActive(show);
-        if (!show) return;
+        if (!show) { lastDistance = -1; return; }
         sign.rotation = view.transform.rotation;
         sign.localScale = Vector3.one * Mathf.Clamp(distance / 38f, 1f, 2.8f);
         float remaining = follow && follow.isActiveAndEnabled && follow.carRigidbody
@@ -127,7 +127,8 @@ public sealed class CheckpointGate : MonoBehaviour
         int metres = Mathf.RoundToInt(remaining);
         if (metres == lastDistance) return;
         lastDistance = metres;
-        label.text = $"{title}   <color=#FFFFFF>{metres} m</color>";
+        string caption = finish && race.CurrentLap < race.TotalLaps ? $"LAP {race.CurrentLap+1}/{race.TotalLaps}" : title;
+        label.text = $"{caption}   <color=#FFFFFF>{metres} m</color>";
     }
 
     void OnDestroy()

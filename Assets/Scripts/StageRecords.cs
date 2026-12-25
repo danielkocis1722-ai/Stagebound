@@ -64,8 +64,8 @@ public static class StageRecords
         if (stage == null && scenePath == null)
             return new Record();
         string legacyKey = RaceTimer.BuildBestTimeKey(scenePath ?? stage.scenePath, count);
-        var record = Read(stage != null ? OverallKey(stage, count) : legacyKey + ".style2", count);
-        if (record.hasBest || (stage != null && !stage.importLegacySceneBest))
+        var record = Read(stage != null ? OverallKey(stage, count) : legacyKey + ".style2", stage != null ? stage.SplitCount(count) : count);
+        if (record.hasBest || (stage != null && (!stage.importLegacySceneBest || stage.LapCount > 1)))
             return record;
         try
         {
@@ -90,7 +90,7 @@ public static class StageRecords
     {
         if (stage == null || string.IsNullOrEmpty(vehicleId))
             return new Record();
-        var record = Read(VehicleKey(stage, count, vehicleId), count);
+        var record = Read(VehicleKey(stage, count, vehicleId), stage.SplitCount(count));
         // Before this feature AE86 was the only playable car. Show its existing
         // record until the one-time snapshot is frozen at the next race startup.
         if (!record.hasBest && vehicleId == "ae86" && !PlayerPrefs.HasKey(MigrationKey(stage, count)))
@@ -127,7 +127,7 @@ public static class StageRecords
         if (stage == null || PlayerPrefs.HasKey(MigrationKey(stage, count)))
             return;
         var legacy = Overall(stage, count, scenePath);
-        if (legacy.hasBest && !Read(VehicleKey(stage, count, "ae86"), count).hasBest)
+        if (legacy.hasBest && !Read(VehicleKey(stage, count, "ae86"), stage.SplitCount(count)).hasBest)
             Write(stage, count, "ae86", legacy);
         PlayerPrefs.SetInt(MigrationKey(stage, count), 1);
         PlayerPrefs.Save();
@@ -135,10 +135,10 @@ public static class StageRecords
 
     public static void RecordVehicleRun(StageDefinition stage, int count, string vehicleId, float raw, float score, float credit, float[] splits)
     {
-        if (stage == null || string.IsNullOrEmpty(vehicleId) || !Finite(raw) || raw <= 0 || !Finite(score) || !Finite(credit) || splits == null || splits.Length != count)
+        if (stage == null || string.IsNullOrEmpty(vehicleId) || !Finite(raw) || raw <= 0 || !Finite(score) || !Finite(credit) || splits == null || splits.Length != stage.SplitCount(count))
             return;
         PrepareVehicleRecords(stage, count, stage.scenePath);
-        var record = Read(VehicleKey(stage, count, vehicleId), count);
+        var record = Read(VehicleKey(stage, count, vehicleId), stage.SplitCount(count));
         float adjusted = Mathf.Max(0, raw - credit);
         if (!record.hasBest || adjusted < record.bestAdjustedTime)
         {

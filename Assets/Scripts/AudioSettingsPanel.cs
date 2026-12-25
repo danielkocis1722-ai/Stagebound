@@ -20,7 +20,9 @@ public class AudioSettingsPanel : MonoBehaviour
     private bool ownsWheel;
     private int page = 0, pendingButton = -1;
     private WheelSettings.Binding pendingBinding;
-    private readonly List<Selectable> wheelControls = new List<Selectable>();
+    private readonly List<Button> rebindButtons = new List<Button>();
+    private Button backButton;
+    private Selectable firstControl;
     private readonly Dictionary<WheelSettings.Binding, TMP_Text> bindingLabels = new Dictionary<WheelSettings.Binding, TMP_Text>();
     private string menuSource = "Keyboard";
     private int openedFrame;
@@ -42,8 +44,10 @@ public class AudioSettingsPanel : MonoBehaviour
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            panel.tabs[i] = SmallButton(header, names[i], i * 356, 0, 340, () => panel.BuildPage(index));
+            panel.tabs[i] = SmallButton(header, names[i], i * 356, 0, 340, () => panel.EnterPage(index));
         }
+        var hints = Text(root, "L1 / R1   TABS      ↑ ↓   MOVE      ← →   ADJUST", 505, 29, 595, 17);
+        hints.alignment = TextAlignmentOptions.TopRight;
         panel.body = StageboundMenuUI.Panel(root, "Settings Content", new Vector2(0, 1), new Vector2(36, -154), new Vector2(1068, 710), Color.clear);
         panel.bodyGroup = panel.body.gameObject.AddComponent<CanvasGroup>();
         root.gameObject.SetActive(false);
@@ -59,6 +63,7 @@ public class AudioSettingsPanel : MonoBehaviour
         button.GetComponentInChildren<TMP_Text>().fontSize = 20;
         var colors = button.colors;
         colors.disabledColor = new Color32(20, 30, 40, 120);
+        colors.fadeDuration = 0f;
         button.colors = colors;
         return button;
     }
@@ -74,7 +79,7 @@ public class AudioSettingsPanel : MonoBehaviour
             if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
         }
         bindingLabels.Clear();
-        wheelControls.Clear();
+        rebindButtons.Clear();
         device = activeInput = ffbValue = invertValue = shifterValue = strengthValue = notice = null;
         strength = null;
         for (int i = 0; i < tabs.Length; i++)
@@ -83,9 +88,67 @@ public class AudioSettingsPanel : MonoBehaviour
         if (index == 0) BuildAudio();
         else if (index == 1) BuildWheel();
         else BuildControls();
-        SmallButton(body, "BACK", 0, 650, 220, Back);
-        StageboundMenuUI.Select(tabs[index]);
+        backButton = SmallButton(body, "BACK", 0, 650, 220, Back);
         Refresh();
+        WireNavigation();
+        StageboundMenuUI.Select(tabs[index]);
+    }
+
+    private void EnterPage(int index)
+    {
+        if (index != page) BuildPage(index);
+        StageboundMenuUI.Select(firstControl);
+    }
+
+    private static void Link(Selectable item, Selectable up, Selectable down, Selectable left = null, Selectable right = null)
+    {
+        item.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down,
+            selectOnLeft = left, selectOnRight = right
+        };
+    }
+
+    private void WireNavigation()
+    {
+        // Rows are created top-to-bottom. Skip unavailable hardware bindings.
+        var left = new List<Selectable>();
+        var right = new List<Selectable>();
+        foreach (var item in body.GetComponentsInChildren<Selectable>())
+        {
+            if (item == backButton || !item.interactable) continue;
+            var rect = (RectTransform)item.transform;
+            (rect.anchoredPosition.x >= body.sizeDelta.x * .5f ? right : left).Add(item);
+        }
+        firstControl = left.Count > 0 ? left[0] : backButton;
+        for (int i = 0; i < tabs.Length; i++)
+            Link(tabs[i], null, firstControl, tabs[(i+tabs.Length-1)%tabs.Length], tabs[(i+1)%tabs.Length]);
+
+        void WireColumn(List<Selectable> column, List<Selectable> other, bool isLeft)
+        {
+            for (int i = 0; i < column.Count; i++)
+            {
+                var item = column[i];
+                Selectable across = null;
+                // Horizontal input must adjust sliders even at the ends of the range.
+                if (item is not Slider && other.Count > 0)
+                {
+                    float best = float.MaxValue;
+                    foreach (var candidate in other)
+                    {
+                        float distance = Mathf.Abs(((RectTransform)item.transform).anchoredPosition.y -
+                            ((RectTransform)candidate.transform).anchoredPosition.y);
+                        if (distance < best) { best = distance; across = candidate; }
+                    }
+                }
+                Link(item, i == 0 ? tabs[page] : column[i-1],
+                    i+1 == column.Count ? backButton : column[i+1], isLeft ? null : across, isLeft ? across : null);
+            }
+        }
+        WireColumn(left, right, true);
+        WireColumn(right, left, false);
+        Link(backButton, left.Count > 0 ? left[left.Count-1] : tabs[page], tabs[page],
+            null, right.Count > 0 ? right[right.Count-1] : null);
     }
 
     private void BuildControls()
@@ -124,29 +187,27 @@ public class AudioSettingsPanel : MonoBehaviour
     {
         device = Text(body, "", 0, 0, 1060, 21);
         Text(body, "FORCE FEEDBACK", 0, 115, 500, 23);
-        var ffb = SmallButton(body, "FORCE FEEDBACK", 0, 160, 295, () => { WheelSettings.Enabled = !WheelSettings.Enabled; Refresh(); });
+        SmallButton(body, "FORCE FEEDBACK", 0, 160, 295, () => { WheelSettings.Enabled = !WheelSettings.Enabled; Refresh(); });
         ffbValue = Text(body, "", 340, 164, 150);
-        wheelControls.Add(ffb);
-        Text(body, "STRENGTH", 0, 220, 300);
+        var strengthLabel = Text(body, "STRENGTH", 0, 220, 300);
         strengthValue = Text(body, "", 395, 220, 100);
-        strength = Slider(body, 0, 260, 490, WheelSettings.Strength, v => { WheelSettings.Strength = v; Refresh(); });
-        wheelControls.Add(strength);
-        wheelControls.Add(SmallButton(body, "INVERT FFB", 0, 310, 295, () => { WheelSettings.Invert = !WheelSettings.Invert; Refresh(); }));
+        strength = CreateSlider(body, strengthLabel, 0, 260, 490, WheelSettings.Strength, v => { WheelSettings.Strength = v; Refresh(); });
+        SmallButton(body, "INVERT FFB", 0, 310, 295, () => { WheelSettings.Invert = !WheelSettings.Invert; Refresh(); });
         invertValue = Text(body, "", 340, 314, 150);
         Text(body, "WHEEL BUTTONS", 0, 375, 500, 23);
         for (int i = 7; i < 12; i++) BindingRow((WheelSettings.Binding)i, 0, 420 + (i - 7) * 43);
         Text(body, "H-SHIFTER", 565, 115, 480, 23);
-        wheelControls.Add(SmallButton(body, "USE H-SHIFTER", 565, 160, 300, () => { WheelSettings.UseShifter = !WheelSettings.UseShifter; Refresh(); }));
+        SmallButton(body, "USE H-SHIFTER", 565, 160, 300, () => { WheelSettings.UseShifter = !WheelSettings.UseShifter; Refresh(); });
         shifterValue = Text(body, "", 905, 164, 140);
         for (int i = 0; i < 7; i++) BindingRow((WheelSettings.Binding)i, 565, 220 + i * 43);
         Text(body, "No mapped position held = Neutral", 565, 531, 495, 18);
         Text(body, "Unsupported gear = Neutral", 565, 560, 495, 18);
-        wheelControls.Add(SmallButton(body, "RESET WHEEL BINDINGS", 565, 600, 490, () =>
+        SmallButton(body, "RESET WHEEL BINDINGS", 565, 600, 490, () =>
         {
             WheelSettings.ResetBindings();
             Refresh();
             notice.text = "Defaults restored; H-shifter mappings cleared.";
-        }));
+        });
         notice = Text(body, "Button numbers are zero-based DirectInput indices.", 245, 657, 820, 17);
     }
 
@@ -156,22 +217,30 @@ public class AudioSettingsPanel : MonoBehaviour
         bindingLabels[binding] = Text(body, "", x + 171, y + 4, 160, 18);
         Button button = null;
         button = SmallButton(body, "REBIND", x + 337, y, 155, () => BeginCapture(binding, button));
-        wheelControls.Add(button);
+        rebindButtons.Add(button);
     }
 
-    private static Slider Slider(Transform parent, float x, float y, float width, float value, Action<float> setter)
+    private static Slider CreateSlider(Transform parent, TMP_Text title, float x, float y, float width, float value, Action<float> setter)
     {
         var rect = StageboundMenuUI.Panel(parent, "Slider", new Vector2(0, 1), new Vector2(x, -y), new Vector2(width, 26), Color.clear);
         rect.GetComponent<Image>().raycastTarget = true;
         var slider = rect.gameObject.AddComponent<Slider>();
+        rect.gameObject.AddComponent<MenuSelectionHighlight>().Initialize(title, title.text);
         var track = StageboundMenuUI.Panel(rect, "Track", new Vector2(.5f, .5f), Vector2.zero, new Vector2(width, 5), new Color32(42, 58, 73, 255));
         var fill = StageboundMenuUI.Panel(rect, "Fill", new Vector2(.5f, .5f), Vector2.zero, new Vector2(width, 5), StageboundMenuUI.Mint);
         fill.anchorMin = Vector2.zero; fill.anchorMax = Vector2.one;
         fill.offsetMin = new Vector2(0, 10); fill.offsetMax = new Vector2(0, -10);
-        var handle = StageboundMenuUI.Panel(rect, "Handle", new Vector2(.5f, .5f), Vector2.zero, new Vector2(14, 26), Color.white);
+        var handle = StageboundMenuUI.Panel(rect, "Handle", new Vector2(.5f, .5f), Vector2.zero, new Vector2(14, 6), Color.white);
         track.GetComponent<Image>().raycastTarget = true;
         handle.GetComponent<Image>().raycastTarget = true;
-        slider.fillRect = fill; slider.handleRect = handle; slider.targetGraphic = handle.GetComponent<Image>();
+        slider.fillRect = fill; slider.handleRect = handle; slider.targetGraphic = rect.GetComponent<Image>();
+        slider.targetGraphic.color = Color.white;
+        var colors = slider.colors;
+        colors.normalColor = colors.disabledColor = Color.clear;
+        colors.highlightedColor = colors.selectedColor = new Color32(42, 101, 99, 245);
+        colors.pressedColor = new Color32(54, 128, 120, 255);
+        colors.fadeDuration = 0f;
+        slider.colors = colors;
         slider.minValue = 0; slider.maxValue = 1;
         slider.SetValueWithoutNotify(value);
         slider.onValueChanged.AddListener(v => setter(v));
@@ -186,9 +255,9 @@ public class AudioSettingsPanel : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             int n = i;
-            Text(body, titles[i], 0, 45 + i * 160, 800, 23);
+            var title = Text(body, titles[i], 0, 45 + i * 160, 800, 23);
             var number = Text(body, values[i].ToString("P0"), 940, 45 + i * 160, 120);
-            Slider(body, 0, 100 + i * 160, 1055, values[i], v => { setters[n](v); number.text = v.ToString("P0"); });
+            CreateSlider(body, title, 0, 100 + i * 160, 1055, values[i], v => { setters[n](v); number.text = v.ToString("P0"); });
         }
     }
 
@@ -212,7 +281,15 @@ public class AudioSettingsPanel : MonoBehaviour
         foreach (var row in bindingLabels) row.Value.text = WheelSettings.Display(row.Key);
         bool connected = wheel != null && wheel.WheelConnected;
         bool ready = connected && wheel.HasLiveSample && !wheel.CalibrationInProgress;
-        foreach (var control in wheelControls) control.interactable = ready;
+        if (rebindButtons.Count > 0 && rebindButtons[0].interactable != ready)
+        {
+            foreach (var control in rebindButtons)
+            {
+                control.interactable = ready;
+                control.GetComponentInChildren<TMP_Text>().alpha = ready ? 1f : .45f;
+            }
+            WireNavigation();
+        }
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         if (!listening && selected != null && selected.TryGetComponent<Selectable>(out var selection) && !selection.IsInteractable())
             StageboundMenuUI.Select(tabs[page]);
@@ -220,7 +297,7 @@ public class AudioSettingsPanel : MonoBehaviour
         {
             string range = connected && wheel.RangeVerified ? wheel.ReportedRange + "°" : (wheel != null ? wheel.Settings.rotationDegrees.ToString("0") : "900") + "° configured";
             device.text = connected ? "DEVICE  " + wheel.WheelName + "\nCONNECTED     STEERING RANGE  " + range +
-                "\nINPUT  " + (wheel.Ready ? "Ready" : wheel.Status) : "NO STEERING WHEEL DETECTED";
+                "\nINPUT  " + (wheel.Ready ? "Ready" : wheel.Status) : "G29 OFFLINE     /     Connect the wheel to rebind buttons.";
             device.rectTransform.sizeDelta = new Vector2(1060, 100);
         }
         if (activeInput != null)
@@ -314,10 +391,24 @@ public class AudioSettingsPanel : MonoBehaviour
             return;
         }
         if (cancel && Time.frameCount > openedFrame) { Back(); return; }
+        if (pad != null && Time.frameCount > openedFrame &&
+            (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))
+            BuildPage((page + (pad.rightShoulder.wasPressedThisFrame ? 1 : tabs.Length - 1)) % tabs.Length);
         if (keyboard != null && keyboard.anyKey.wasPressedThisFrame) menuSource = "Keyboard";
         else if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > .1f || pad.leftStick.ReadValue().sqrMagnitude > .1f)) menuSource = "Gamepad";
         else if (wheel != null && wheel.HasActivity) menuSource = "Logitech G29";
         Refresh();
+    }
+
+    private void LateUpdate()
+    {
+        if (listening || EventSystem.current == null) return;
+        var selected = EventSystem.current.currentSelectedGameObject;
+        if (!selected || !selected.activeInHierarchy)
+            StageboundMenuUI.Select(tabs[page]);
+        else
+            for (int i = 0; i < tabs.Length; i++)
+                if (i != page && selected == tabs[i].gameObject) { BuildPage(i); break; }
     }
 
     private void OnDisable()

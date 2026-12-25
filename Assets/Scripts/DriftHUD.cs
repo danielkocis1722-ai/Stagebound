@@ -51,7 +51,12 @@ public class DriftHUD : MonoBehaviour
     {
         if (race == null || reward == null)
             return;
-        checkpoints.text = $"CP  {race.PassedCheckpoints:00}/{race.TotalCheckpoints:00}";
+        if (race.TotalLaps > 1)
+        {
+            checkpoints.fontSize = delta.fontSize = 14;
+            checkpoints.text = $"LAP {race.CurrentLap}/{race.TotalLaps}   CP {race.PassedCheckpoints}/{race.TotalCheckpoints}";
+        }
+        else checkpoints.text = $"CP  {race.PassedCheckpoints:00}/{race.TotalCheckpoints:00}";
         float? gap = race.Delta;
         delta.text = gap.HasValue ? $"SPLIT  {gap.Value:+0.000;-0.000;0.000} s"
             : "SPLIT  " + (race.LatestSplit.HasValue ? RaceTimer.FormatTime(race.LatestSplit.Value) : "—");

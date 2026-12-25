@@ -50,11 +50,14 @@ public class RaceTimer : MonoBehaviour
     public bool raceRunning;
     public bool StartBlocked { get; set; }
 
+    public int CurrentLap { get; private set; } = 1;
+    public int TotalLaps => stageDefinition != null ? stageDefinition.LapCount : 1;
     public int PassedCheckpoints { get; private set; }
     public int TotalCheckpoints { get; private set; }
     public bool InDriftZone => raceRunning && (PassedCheckpoints & 1) != 0;
-    public int ZoneCount => (TotalCheckpoints + 1) / 2;
-    public int ZoneNumber => (PassedCheckpoints + 1) / 2;
+    private int ZonesPerLap => (TotalCheckpoints + 1) / 2;
+    public int ZoneCount => ZonesPerLap * TotalLaps;
+    public int ZoneNumber => (CurrentLap - 1) * ZonesPerLap + (PassedCheckpoints + 1) / 2;
     // Only the incremental credit survives the stage cap.
     public float ZoneCredit => Mathf.Max(0f, StyleCreditFor(zoneStartScore + ZonePoints) - StyleCreditFor(zoneStartScore));
     public float ZonePoints => driftScore == null ? 0f : Mathf.Max(0, driftScore.TotalDriftScore - zoneStartScore);
@@ -171,21 +174,40 @@ public class RaceTimer : MonoBehaviour
     {
         if (!raceRunning || index != PassedCheckpoints + 1 || index > TotalCheckpoints)
             return;
-        splits.Add(elapsedTime);
+        AddSplit();
         if (driftScore != null) driftScore.EndCombo();
         PassedCheckpoints++;
         if (InDriftZone) zoneStartScore = driftScore != null ? driftScore.TotalDriftScore : 0f;
         else CompletedCredit = driftScore != null ? StyleCreditFor(driftScore.TotalDriftScore) : 0f;
-        Delta = bestSplits.Length == TotalCheckpoints ? elapsedTime - bestSplits[index - 1] : (float?)null;
+    }
+
+    private void AddSplit()
+    {
+        int index = splits.Count;
+        splits.Add(elapsedTime);
+        Delta = index < bestSplits.Length ? elapsedTime - bestSplits[index] : (float?)null;
     }
 
     public void FinishRace()
     {
         if (!raceRunning || PassedCheckpoints != TotalCheckpoints || elapsedTime <= 0f)
             return;
+        if (CurrentLap < TotalLaps)
+        {
+            AddSplit();
+            if (driftScore != null)
+            {
+                driftScore.BeginLap();
+                CompletedCredit = StyleCreditFor(driftScore.TotalDriftScore);
+            }
+            CurrentLap++;
+            PassedCheckpoints = 0;
+            return;
+        }
         raceRunning = false;
         float score = driftScore != null ? driftScore.FinishRun() : 0f;
         float credit = StyleCreditFor(score);
+        CompletedCredit = credit;
         float adjusted = Mathf.Max(0f, elapsedTime - credit);
         Delta = hasBest ? adjusted - BestTime : (float?)null;
         NewBest = !hasBest || adjusted < BestTime;
@@ -234,6 +256,7 @@ public class RaceTimer : MonoBehaviour
         if (driftScore != null)
             driftScore.ResetRun();
         elapsedTime = 0;
+        CurrentLap = 1;
         PassedCheckpoints = 0;
         zoneStartScore = 0f;
         CompletedCredit = 0f;

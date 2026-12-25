@@ -171,7 +171,8 @@ public static class ControlsSettingsValidation
             Invoke(panel, "BuildPage", 1);
             Set(wheel, "<WheelConnected>k__BackingField", false);
             Invoke(panel, "Refresh");
-            Check(panel.GetComponentsInChildren<Slider>()[0].interactable == false, "disconnected wheel settings disabled");
+            Check(panel.GetComponentInChildren<Slider>().interactable, "wheel profile editable offline");
+            Check(!panel.transform.Find("Settings Content/REBIND").GetComponent<Button>().interactable, "live wheel needed for rebinding");
             Capture(canvas, "Logs/ControlsSettings/disconnected.png");
             Set(wheel, "<WheelConnected>k__BackingField", true);
             Set(wheel, "<HasLiveSample>k__BackingField", true);
