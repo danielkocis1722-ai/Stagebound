@@ -1,0 +1,26 @@
+Stagebound | Car models
+
+Nissan skyline r32 gt-r (improved) by Dan_man5000 (https://sketchfab.com/Dan_man5000)
+https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-improved-81b21ffb76854051923c5c6425c79d2d
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Mazda RX-7 by wallon (https://sketchfab.com/realwallon)
+https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Toyota AE86 Sprinter Trueno Zenki by Martin Trafas (https://sketchfab.com/Bexxie)
+https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Honda Civic Type R -98 (Free Asset) by tiedtke (https://sketchfab.com/tiedtke)
+https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Draft request: Toyota Altezza 2001 by Chai (https://sketchfab.com/BaizilikoVIIChai)
+https://sketchfab.com/3d-models/draft-request-toyota-altezza-2001-0396aafda6294dc4843250d979783656
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+The Civic is a rework of the Widebody Honda Civic Type R by Louweee___.
+The IS200 uses a modified Toyota Altezza body.
+
+The models were obtained via the Objaverse dataset. Modifications include wheel separation, fitting, materials, lights, mesh optimization and Unity setup. Original creators do not endorse this project.

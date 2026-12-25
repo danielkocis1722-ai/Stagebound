@@ -20,7 +20,7 @@ MonoBehaviour:
   selectable: 1
   unavailableLabel: COMING SOON / DEVELOPMENT
   config: {fileID: 11400000, guid: c6f3041582a1b754887db8f222c84896, type: 2}
-  visualPrefab: {fileID: 2669357519052256417, guid: 22ded30d9b1b02347a62ddab14b129ae, type: 3}
+  visualPrefab: {fileID: 7672970435440813718, guid: d19f238c3e1b1334b9dcbea360a1d399, type: 3}
   previewImage: {fileID: 0}
   engineLoop: {fileID: 0}
   engineAudio: {fileID: 11400000, guid: 5dee58d38f45bbcfe12e7f734f5fc290, type: 2}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c986d9413bf427eba76573736aea7f8, type: 3}
+  m_Name: CivicEK9_VehicleDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::VehicleDefinition
+  vehicleId: civic-ek9
+  displayName: Honda Civic Type R EK9
+  manufacturer: Honda
+  drivetrainLabel: FWD
+  description: A light sixth-generation hatch. Lift into the corner, then use the front wheels to pull out of it.
+  selectable: 1
+  unavailableLabel: COMING SOON / DEVELOPMENT
+  config: {fileID: 11400000, guid: 00189a241ab09b8418b9e30d14e715c0, type: 2}
+  visualPrefab: {fileID: 3107162689207249874, guid: 7b3033b96271f2e4c85c744f23de875d, type: 3}
+  previewImage: {fileID: 0}
+  engineLoop: {fileID: 0}
+  engineAudio: {fileID: 11400000, guid: 5dee58d38f45bbcfe12e7f734f5fc290, type: 2}
+  power: 0.43
+  handling: 0.91
+  drift: 0.25
+  stability: 0.77

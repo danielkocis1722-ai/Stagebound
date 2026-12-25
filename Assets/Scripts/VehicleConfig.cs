@@ -35,6 +35,7 @@ public class VehicleConfig : ScriptableObject
         public float reverseRatio;
         public float finalDrive;
         public float drivetrainEfficiency;
+        [Range(0f, 1f)] public float frontDriveShare;
         public float shiftDuration;
     }
 
@@ -377,6 +378,7 @@ public class VehicleConfig : ScriptableObject
         car.reverseRatio = transmission.reverseRatio;
         car.finalDrive = transmission.finalDrive;
         car.drivetrainEfficiency = transmission.drivetrainEfficiency;
+        car.frontDriveShare = Mathf.Clamp01(transmission.frontDriveShare);
         car.shiftDuration = transmission.shiftDuration;
         car.maxSteerAngle = steering.maxSteerAngle;
         car.highSpeedMaxSteerAngle = steering.highSpeedMaxSteerAngle;
@@ -527,6 +529,7 @@ public class VehicleConfig : ScriptableObject
         transmission.reverseRatio = car.reverseRatio;
         transmission.finalDrive = car.finalDrive;
         transmission.drivetrainEfficiency = car.drivetrainEfficiency;
+        transmission.frontDriveShare = car.frontDriveShare;
         transmission.shiftDuration = car.shiftDuration;
         steering.maxSteerAngle = car.maxSteerAngle;
         steering.highSpeedMaxSteerAngle = car.highSpeedMaxSteerAngle;

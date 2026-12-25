@@ -379,9 +379,9 @@ MonoBehaviour:
       asymptoteSlip: 0.8
       asymptoteValue: 1
       stiffness: 1.16
-  visualPositionOffset: {x: -0, y: -0.3891606, z: 0.23768087}
+  visualPositionOffset: {x: 0, y: -0.085, z: 0}
   visualRotationOffset: {x: 0, y: 0, z: 0}
-  visualScale: {x: 96.71598, y: 96.71598, z: 96.71598}
+  visualScale: {x: 1, y: 1, z: 1}
   frontRecoveryEnabled: 1
   yawStabilityEnabled: 0
   visualMotionEnabled: 1

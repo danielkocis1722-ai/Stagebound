@@ -35,16 +35,11 @@ public class VehicleRigLoader : MonoBehaviour
             return false;
         }
 
-        VehicleVisualSetup visual;
-        if (definition == existingDefinition && existingVisual != null && existingVisual.IsComplete(out _))
-            visual = existingVisual;
-        else
-        {
-            if (existingVisual != null)
-                existingVisual.gameObject.SetActive(false);
-            visual = Instantiate(definition.visualPrefab, transform, false);
-            visual.name = definition.displayName + " Visual";
-        }
+        // A scene can still contain the original AE86. Use the same catalog model as the garage.
+        if (existingVisual != null)
+            existingVisual.gameObject.SetActive(false);
+        var visual = Instantiate(definition.visualPrefab, transform, false);
+        visual.name = definition.displayName + " Visual";
 
         var config = definition.config;
         config.ApplyTo(car, chassisCollider);

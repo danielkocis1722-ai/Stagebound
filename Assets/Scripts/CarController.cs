@@ -43,6 +43,8 @@ public class CarController : MonoBehaviour
     [Range(0f, 1f)]
     public float drivetrainEfficiency = 0.90f;
     public float shiftDuration = 0.20f;
+    [Range(0f, 1f), Tooltip("Front share of drive torque. 0 = RWD, 1 = FWD.")]
+    public float frontDriveShare;
 
     public enum DifferentialMode
     {
@@ -176,7 +178,7 @@ public class CarController : MonoBehaviour
     public float RearRightGripMultiplier { get; private set; } = 1f;
     public float HandbrakeGripMultiplier => currentHandbrakeGripMultiplier;
     public float RearLeftTorqueShare => rearLeftTorqueShare;
-    public float DeliveredAxleTorque => backLeft.motorTorque + backRight.motorTorque;
+    public float DeliveredAxleTorque => backLeft.motorTorque + backRight.motorTorque + frontLeft.motorTorque + frontRight.motorTorque;
     public float EngineBrakeAxleTorque { get; private set; }
     public bool RevCutActive { get; private set; }
     public float LimiterFactor => RevCutActive ? 0f : 1f;
@@ -714,7 +716,8 @@ public class CarController : MonoBehaviour
     {
         float effectiveThrottle = shiftTimer > 0f && ClutchInput <= 0.05f ? 0f : ThrottleInput;
         UpdateRevCut(effectiveThrottle);
-        SignedDrivetrainRPM = SignedRearWheelRPM * GearDirection * Mathf.Abs(GetCurrentGearRatio()) * finalDrive;
+        float shaftRPM = Mathf.Lerp(SignedRearWheelRPM, (frontLeft.rpm + frontRight.rpm) * .5f, frontDriveShare);
+        SignedDrivetrainRPM = shaftRPM * GearDirection * Mathf.Abs(GetCurrentGearRatio()) * finalDrive;
         DrivetrainRPM = Mathf.Abs(SignedDrivetrainRPM);
         if (currentGear == 0 || shiftTimer > 0f || HandbrakeInput > .05f || ClutchEngagement <= .001f)
             FreeRev(effectiveThrottle);
@@ -755,7 +758,7 @@ public class CarController : MonoBehaviour
     // ENGINE TORQUE
     private void HandleMotor()
     {
-        UpdateDifferential();
+        if (frontDriveShare < 1f) UpdateDifferential();
         EngineOutputTorque = 0f;
         ClutchKickTorque = 0f;
         ClutchCouplingTorque = 0f;
@@ -766,7 +769,7 @@ public class CarController : MonoBehaviour
         {
             clutchKick.Cancel();
             hasDriveSample = false;
-            SetRearMotorTorque(0f);
+            SetMotorTorque(0f);
             return;
         }
 
@@ -778,7 +781,7 @@ public class CarController : MonoBehaviour
         {
             clutchKick.Cancel();
             hasDriveSample = false;
-            SetRearMotorTorque(0f);
+            SetMotorTorque(0f);
             return;
         }
 
@@ -795,7 +798,8 @@ public class CarController : MonoBehaviour
         // Preserve the normal idle floor, but never turn an opposing shaft into
         // forward overrun by taking its absolute RPM before clutch coupling.
         float clutchShaftRPM = SignedDrivetrainRPM < 0f ? SignedDrivetrainRPM : Mathf.Max(idleRPM, SignedDrivetrainRPM);
-        float transmitted = clutchKick.Step(EngineRPM, clutchShaftRPM, engineTorque, maxEngineTorque, maxClutchTorque, clutchCouplingStrength, clutchKickStrength, engineInertia, ClutchEngagement, Time.fixedDeltaTime, ReflectedRearWheelInertia(gearRatio), EstimateDrivetrainLoad(gearRatio));
+        float inertia = ReflectedWheelInertia(gearRatio);
+        float transmitted = clutchKick.Step(EngineRPM, clutchShaftRPM, engineTorque, maxEngineTorque, maxClutchTorque, clutchCouplingStrength, clutchKickStrength, engineInertia, ClutchEngagement, Time.fixedDeltaTime, inertia, EstimateDrivetrainLoad(gearRatio, inertia));
         previousDriveRPM = SignedDrivetrainRPM;
         previousDriveTorque = transmitted;
         previousDriveRatio = gearRatio * GearDirection;
@@ -816,35 +820,42 @@ public class CarController : MonoBehaviour
         // engine power. Wheel brakes oppose rotation without driving through zero.
         EngineBrakeAxleTorque = Mathf.Max(0f, -transmitted) * torqueScale;
         float wheelTorque = Mathf.Max(0f, transmitted) * GearDirection * torqueScale;
-        SetRearMotorTorque(wheelTorque);
+        SetMotorTorque(wheelTorque);
     }
 
-    private void SetRearMotorTorque(float axleTorque)
+    private void SetMotorTorque(float axleTorque)
     {
-        backLeft.motorTorque = axleTorque * rearLeftTorqueShare;
-        backRight.motorTorque = axleTorque * (1f - rearLeftTorqueShare);
+        // Open front differential. Keep the existing rear LSD and split total torque only once.
+        float rear = axleTorque * (1f - frontDriveShare);
+        frontLeft.motorTorque = frontRight.motorTorque = axleTorque * frontDriveShare * .5f;
+        backLeft.motorTorque = rear * rearLeftTorqueShare;
+        backRight.motorTorque = rear * (1f - rearLeftTorqueShare);
     }
 
-    private float ReflectedRearWheelInertia(float gearRatio)
+    private float ReflectedWheelInertia(float gearRatio)
     {
         // Tire/chassis reaction is already included by EstimateDrivetrainLoad.
         // Reflect the physical rotating wheels here, rather than also adding a
         // slip-dependent chassis inertia to the same clutch solve. Counting that
         // contact load twice creates drive/overrun oscillation as traction changes.
         float axleInertia = .5f * (backLeft.mass * backLeft.radius * backLeft.radius + backRight.mass * backRight.radius * backRight.radius);
+        if (frontDriveShare > 0f)
+        {
+            // The input speed is the same weighted sum as the output torque split.
+            float front = .5f * (frontLeft.mass * frontLeft.radius * frontLeft.radius + frontRight.mass * frontRight.radius * frontRight.radius);
+            float rearShare = 1f - frontDriveShare;
+            axleInertia = 1f / (frontDriveShare * frontDriveShare / front + rearShare * rearShare / axleInertia);
+        }
         float ratio = Mathf.Abs(gearRatio * finalDrive);
         return axleInertia / Mathf.Max(.001f, ratio * ratio * Mathf.Max(.01f, drivetrainEfficiency));
     }
 
-    private float EstimateDrivetrainLoad(float gearRatio)
+    private float EstimateDrivetrainLoad(float gearRatio, float inertia)
     {
         if (!hasDriveSample || !Mathf.Approximately(previousDriveRatio, gearRatio * GearDirection))
             return 0f;
         // Infer tire/road resistance from the last applied torque and the actual
         // wheel acceleration, rather than assuming an unloaded spinning wheel.
-        float inertia = .5f * (backLeft.mass * backLeft.radius * backLeft.radius + backRight.mass * backRight.radius * backRight.radius);
-        float ratio = Mathf.Abs(gearRatio * finalDrive);
-        inertia /= Mathf.Max(.001f, ratio * ratio * Mathf.Max(.01f, drivetrainEfficiency));
         float acceleration = (SignedDrivetrainRPM - previousDriveRPM) * (2f * Mathf.PI / 60f) / Time.fixedDeltaTime;
         return Mathf.Clamp(previousDriveTorque - inertia * acceleration, -maxClutchTorque, maxClutchTorque);
     }
@@ -918,11 +929,11 @@ public class CarController : MonoBehaviour
         float rearServiceBrake = normalBrake * (2f * (1f - frontBrakeBias));
         float rearHandbrake = HandbrakeInput * handbrakeTorque;
         // NORMAL BRAKE
-        frontLeft.brakeTorque = frontLeftBrake.Apply(frontLeft, rb, frontServiceBrake, serviceBrakeAssist, false, Time.fixedDeltaTime);
-        frontRight.brakeTorque = frontRightBrake.Apply(frontRight, rb, frontServiceBrake, serviceBrakeAssist, false, Time.fixedDeltaTime);
+        frontLeft.brakeTorque = frontLeftBrake.Apply(frontLeft, rb, frontServiceBrake, serviceBrakeAssist, false, Time.fixedDeltaTime) + EngineBrakeTorque(frontLeft, frontDriveShare * .5f);
+        frontRight.brakeTorque = frontRightBrake.Apply(frontRight, rb, frontServiceBrake, serviceBrakeAssist, false, Time.fixedDeltaTime) + EngineBrakeTorque(frontRight, frontDriveShare * .5f);
         // REAR + HANDBRAKE
-        backLeft.brakeTorque = rearLeftBrake.Apply(backLeft, rb, rearServiceBrake, serviceBrakeAssist, HandbrakeInput > .05f, Time.fixedDeltaTime) + rearHandbrake + EngineBrakeTorque(backLeft, rearLeftTorqueShare);
-        backRight.brakeTorque = rearRightBrake.Apply(backRight, rb, rearServiceBrake, serviceBrakeAssist, HandbrakeInput > .05f, Time.fixedDeltaTime) + rearHandbrake + EngineBrakeTorque(backRight, 1f - rearLeftTorqueShare);
+        backLeft.brakeTorque = rearLeftBrake.Apply(backLeft, rb, rearServiceBrake, serviceBrakeAssist, HandbrakeInput > .05f, Time.fixedDeltaTime) + rearHandbrake + EngineBrakeTorque(backLeft, (1f - frontDriveShare) * rearLeftTorqueShare);
+        backRight.brakeTorque = rearRightBrake.Apply(backRight, rb, rearServiceBrake, serviceBrakeAssist, HandbrakeInput > .05f, Time.fixedDeltaTime) + rearHandbrake + EngineBrakeTorque(backRight, (1f - frontDriveShare) * (1f - rearLeftTorqueShare));
         // HANDBRAKE REAR GRIP
         UpdateSlipAngle();
         UpdateDriftGripState();

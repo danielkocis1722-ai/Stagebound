@@ -59,6 +59,12 @@ public static class GamepadHandlingValidation
         var pad = InputSystem.AddDevice<Gamepad>();
         try
         {
+            var catalog = AssetDatabase.LoadAssetAtPath<VehicleCatalog>("Assets/Vehicles/VehicleCatalog.asset");
+            foreach (var vehicle in catalog.vehicles)
+            {
+                float front = vehicle.vehicleId == "civic-ek9" ? 1f : vehicle.vehicleId == "skyline-r32-awd" ? .3f : 0f;
+                Drive(pad, vehicle.config, false, front);
+            }
             foreach (var name in new[] { "RX7", "SkylineR32", "AE86" })
             {
                 var config = AssetDatabase.LoadAssetAtPath<VehicleConfig>($"Assets/Vehicles/Configs/{name}_VehicleConfig.asset");
@@ -74,7 +80,7 @@ public static class GamepadHandlingValidation
         }
     }
 
-    static void Drive(Gamepad pad, VehicleConfig config, bool spin)
+    static void Drive(Gamepad pad, VehicleConfig config, bool spin, float? expectedFront = null)
     {
         var scene = SceneManager.CreateScene(Guid.NewGuid().ToString(), new CreateSceneParameters(LocalPhysicsMode.Physics3D));
         try
@@ -112,6 +118,33 @@ public static class GamepadHandlingValidation
             var recover = Invoke(recovery, "FixedUpdate");
             float dt = Time.fixedDeltaTime;
             for (int i = 0; i < 100; i++) physics.Simulate(dt);
+            if (expectedFront.HasValue)
+            {
+                float peak = 0f;
+                for (int i = 0; i < 80; i++)
+                {
+                    InputSystem.QueueStateEvent(pad, new GamepadState { rightTrigger = .8f });
+                    InputSystem.Update();
+                    update();
+                    drive();
+                    balance();
+                    float total = car.DeliveredAxleTorque;
+                    peak = Mathf.Max(peak, total);
+                    float front = car.frontLeft.motorTorque + car.frontRight.motorTorque;
+                    if (Mathf.Abs(front - total * expectedFront.Value) > .01f)
+                        throw new Exception($"Incorrect drive split {config.name}: {front}/{total}");
+                    physics.Simulate(dt);
+                }
+                if (peak < 1f || car.SignedLongitudinalSpeedKmh < 5f)
+                    throw new Exception("No launch " + config.name);
+                Debug.Log($"HANDLING {config.name} front={expectedFront:P0} launch={car.SignedLongitudinalSpeedKmh:F1}");
+                car.currentGear = 0;
+                drive();
+                if (car.DeliveredAxleTorque != 0f) throw new Exception("Torque in neutral " + config.name);
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                InputSystem.Update();
+                return;
+            }
             body.linearVelocity = Vector3.forward * ((spin ? 78 : 100) / 3.6f);
             for (int i = 0; i < 20; i++) physics.Simulate(dt);
             car.currentGear = 3;

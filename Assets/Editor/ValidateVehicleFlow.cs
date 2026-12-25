@@ -621,7 +621,7 @@ public static class ValidateVehicleFlow
         Check(availableStages.Select(s => s.stageId).Distinct().Count() == availableStages.Length, "Unique stable stage IDs");
         Check(availableStages.Select(s => StageRecords.OverallKey(s, s.checkpointCount)).Distinct().Count() == availableStages.Length, "Separate overall stage record keys");
         Check(availableStages.Select(s => StageRecords.VehicleKey(s, s.checkpointCount, "ae86")).Distinct().Count() == availableStages.Length, "Separate per-car stage record keys");
-        Check(catalog.vehicles.Length == 3 && catalog.vehicles.All(v => v.IsPlayable), "All three definitions have valid configs and visual references");
+        Check(catalog.vehicles.Length >= 6 && catalog.vehicles.All(v => v.IsPlayable), "All vehicles have valid configs and visual references");
         Check(catalog.IsValid(out _), "Unique stable vehicle IDs");
         var configBefore = EditorJsonUtility.ToJson(catalog.defaultVehicle.config);
         for (int combination = 0; combination < catalog.vehicles.Length * availableStages.Length; combination++)
