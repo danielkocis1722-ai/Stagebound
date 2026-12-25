@@ -174,12 +174,22 @@ public static class MenuCourseValidation
             if (stage.stageId == "south-loop")
             {
                 if (race.TotalLaps != 3 || !race.InDriftZone) throw new Exception("South Loop format");
+                var hud = Object.FindAnyObjectByType<DriftHUD>();
+                var digits = GameObject.Find("Lap roll").GetComponentsInChildren<TMPro.TMP_Text>();
+                if (digits.Length != 2 || digits[0].text != "1" || digits[1].enabled) throw new Exception("Initial lap");
                 for (int lap = 2; lap <= 3; lap++)
                 {
                     race.elapsedTime = 30f * (lap - 1);
                     if (!race.CrossStartFinish() || !race.raceRunning || race.LastResult != null ||
                         race.CurrentLap != lap || race.InDriftZone || race.PassedCheckpoints != 0)
                         throw new Exception("Lap boundary " + lap);
+                    hud.Present(.19f);
+                    if (digits[0].text != lap.ToString() || digits[0].rectTransform.anchoredPosition.y <= 0 ||
+                        !digits[1].enabled || digits[1].text != (lap - 1).ToString() || digits[1].rectTransform.anchoredPosition.y >= 0)
+                        throw new Exception("Lap roll direction " + lap);
+                    hud.Present(.3f);
+                    if (digits[0].rectTransform.anchoredPosition != Vector2.zero || digits[1].enabled)
+                        throw new Exception("Lap roll did not settle " + lap);
                     if (race.CrossStartFinish()) throw new Exception("Skipped checkpoint " + lap);
                     race.PassCheckpoint(1);
                     if (!race.InDriftZone || race.ZoneNumber != lap) throw new Exception("Drift entry " + lap);
@@ -195,6 +205,8 @@ public static class MenuCourseValidation
                 PlayerPrefs.DeleteKey(race.StageRecordKey);
                 PlayerPrefs.DeleteKey(race.StageRecordKey + StageLeaderboard.Suffix);
                 Object.FindAnyObjectByType<PauseMenu>().RestartStage();
+                hud.Present(0f);
+                if (digits[0].text != "1" || digits[1].enabled) throw new Exception("Lap HUD restart");
             }
             else if ((race.PassedCheckpoints & 1) != 0)
             {

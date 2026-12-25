@@ -13,6 +13,10 @@ public class DriftHUD : MonoBehaviour
     private DriftCreditRoll reward;
     private RectTransform banner;
     private int shownCheckpoint;
+    private TMP_Text lapDigit, previousLap;
+    private int shownLap;
+    private float lapElapsed;
+    private const float LapDuration = .38f, LapStep = 22f;
     private float bannerTime;
     private static readonly Color Mint = StageboundMenuUI.Mint;
     private const float BannerScale = 304f / 452f;
@@ -27,6 +31,26 @@ public class DriftHUD : MonoBehaviour
         checkpoints.alignment = TextAlignmentOptions.Left;
         delta = InstrumentCluster.Label(timing, "", 16, new Vector2(50, -30), new Vector2(170, 26), Color.white);
         delta.alignment = TextAlignmentOptions.Right;
+        if (race.TotalLaps > 1)
+        {
+            checkpoints.fontSize = delta.fontSize = 14;
+            checkpoints.rectTransform.anchoredPosition = new Vector2(-36, -30);
+            checkpoints.rectTransform.sizeDelta = new Vector2(52, 26);
+            delta.rectTransform.anchoredPosition = new Vector2(65, -30);
+            delta.rectTransform.sizeDelta = new Vector2(140, 26);
+            InstrumentCluster.Label(timing, "LAP", 14, new Vector2(-122, -30), new Vector2(30, 26), Mint);
+            InstrumentCluster.Label(timing, $"/{race.TotalLaps}", 14, new Vector2(-82, -30), new Vector2(24, 26), Mint);
+
+            // Clip only the changing digit so the label, total and split stay still.
+            var window = InstrumentCluster.Rect(timing, "Lap roll", new Vector2(-96, -30), new Vector2(16, LapStep));
+            window.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            shownLap = race.CurrentLap;
+            lapDigit = InstrumentCluster.Label(window, shownLap.ToString(), 16, Vector2.zero, window.sizeDelta, Mint);
+            previousLap = InstrumentCluster.Label(window, "", 16, Vector2.zero, window.sizeDelta, Mint);
+            lapDigit.fontStyle = previousLap.fontStyle = FontStyles.Bold;
+            previousLap.enabled = false;
+            lapElapsed = LapDuration;
+        }
         banner = StageboundMenuUI.Panel(parent, "Drift zone callout", new Vector2(.5f, 1), new Vector2(0, -132),
             new Vector2(452, 116), new Color32(5, 14, 23, 218));
         callout = banner.gameObject.AddComponent<CanvasGroup>();
@@ -47,14 +71,37 @@ public class DriftHUD : MonoBehaviour
         debug.gameObject.SetActive(false);
     }
 
+    private void PresentLap(float dt)
+    {
+        if (shownLap != race.CurrentLap)
+        {
+            bool advance = race.raceRunning && race.CurrentLap == shownLap + 1;
+            previousLap.text = lapDigit.text;
+            previousLap.enabled = advance;
+            shownLap = race.CurrentLap;
+            lapDigit.text = shownLap.ToString();
+            lapElapsed = advance ? 0f : LapDuration;
+            lapDigit.rectTransform.anchoredPosition = Vector2.zero;
+            lapDigit.color = Mint;
+        }
+        if (lapElapsed >= LapDuration) return;
+
+        lapElapsed += dt;
+        float slide = Mathf.SmoothStep(0f, 1f, lapElapsed / LapDuration);
+        previousLap.rectTransform.anchoredPosition = Vector2.down * (LapStep * slide);
+        lapDigit.rectTransform.anchoredPosition = Vector2.up * (LapStep * (1f - slide));
+        lapDigit.color = Color.Lerp(Color.white, Mint, slide * slide);
+        if (lapElapsed >= LapDuration) previousLap.enabled = false;
+    }
+
     public void Present(float dt)
     {
         if (race == null || reward == null)
             return;
-        if (race.TotalLaps > 1)
+        if (lapDigit != null)
         {
-            checkpoints.fontSize = delta.fontSize = 14;
-            checkpoints.text = $"LAP {race.CurrentLap}/{race.TotalLaps}   CP {race.PassedCheckpoints}/{race.TotalCheckpoints}";
+            PresentLap(dt);
+            checkpoints.text = $"CP {race.PassedCheckpoints}/{race.TotalCheckpoints}";
         }
         else checkpoints.text = $"CP  {race.PassedCheckpoints:00}/{race.TotalCheckpoints:00}";
         float? gap = race.Delta;

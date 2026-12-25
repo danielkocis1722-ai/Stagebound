@@ -122,7 +122,7 @@ public static class GamepadHandlingValidation
             for (int i = 0; i < (spin ? 450 : 70); i++)
             {
                 float steer = i < 25 ? .4f : 0f, gas = .3f;
-                bool circle = i == 2, brake = false; // Must reject R at speed.
+                bool circle = false, brake = false;
                 if (spin)
                 {
                     brake = i >= 13 && heading < 110 && i < 65;
@@ -157,6 +157,30 @@ public static class GamepadHandlingValidation
             if (spin ? !exiting || Mathf.Abs(heading - 360) > 20 || car.SignedLongitudinalSpeedKmh < 5
                      : heading < 4 || peakSlip > 4 || Mathf.Abs(car.VehicleSlipAngle) > 2)
                 throw new Exception("Unexpected steering response " + config.name);
+            if (!spin)
+            {
+                void Tap(GamepadButton button)
+                {
+                    InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                    InputSystem.Update();
+                    update();
+                    InputSystem.QueueStateEvent(pad, new GamepadState());
+                    InputSystem.Update();
+                    update();
+                }
+
+                if (car.SignedLongitudinalSpeedKmh < 50) throw new Exception("Expected a rolling car");
+                Tap(GamepadButton.RightShoulder);
+                if (car.currentGear != 4 || !car.IsShifting) throw new Exception("Expected upshift");
+                for (int gear = 0; gear <= car.gearRatios.Length; gear++)
+                {
+                    car.currentGear = gear;
+                    Tap(GamepadButton.East);
+                    if (car.currentGear != -1) throw new Exception($"Circle failed from gear {gear}");
+                    Tap(GamepadButton.East);
+                    if (car.currentGear != 1) throw new Exception("Circle failed to return to first");
+                }
+            }
             car.ResetStageRuntime();
             if (!Mathf.Approximately(car.backLeft.sidewaysFriction.extremumSlip, config.backLeft.sidewaysTires.extremumSlip))
                 throw new Exception("Tire peak not restored on restart");

@@ -570,6 +570,15 @@ public class CarController : MonoBehaviour
     // GEARS
     private void HandleGearInput()
     {
+        // Circle can interrupt a shift. Only the gear changes instantly, not the car's velocity.
+        var gamepad = ActiveDrivingSource == DrivingSource.Gamepad ? Gamepad.current : null;
+        if (gamepad != null && gamepad.buttonEast.wasPressedThisFrame)
+        {
+            currentGear = currentGear == -1 ? 1 : -1;
+            shiftTimer = Mathf.Min(shiftDuration, .08f);
+            return;
+        }
+
         if (shiftTimer > 0f)
             return;
         if (ActiveDrivingSource == DrivingSource.Wheel && WheelInput != null && WheelInput.CanDrive)
@@ -586,16 +595,8 @@ public class CarController : MonoBehaviour
             else if (WheelInput.ShiftDownPressed) ShiftDown();
             return;
         }
-        Gamepad gamepad = ActiveDrivingSource == DrivingSource.Keyboard ? null : Gamepad.current;
-        // CONTROLLER
         if (gamepad != null)
         {
-            // Circle skips the sequential gears during a backwards roll.
-            if (gamepad.buttonEast.wasPressedThisFrame)
-            {
-                ToggleReverse();
-                return;
-            }
             // R1 = shift up
             if (gamepad.rightShoulder.wasPressedThisFrame)
             {
@@ -624,13 +625,6 @@ public class CarController : MonoBehaviour
         {
             ShiftDown();
         }
-    }
-
-    private void ToggleReverse()
-    {
-        if (currentGear != -1 && SignedLongitudinalSpeedKmh > 3f) return;
-        currentGear = currentGear == -1 ? 1 : -1;
-        shiftTimer = shiftDuration;
     }
 
     private void ShiftUp()
